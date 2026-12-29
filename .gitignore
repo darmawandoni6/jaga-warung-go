@@ -4,6 +4,9 @@
 *.test
 *.out
 
+# air
+/tmp/
+
 # env
 .env
 .env.*
@@ -16,3 +19,4 @@
 .DS_Store
 
 **/*.md
+!README.md

@@ -1,59 +1,43 @@
-# Source .env when present — imported as make variables so run: picks them up.
-# Command-line overrides still win; ?= defaults only apply when .env is absent.
+COMPOSE ?= podman-compose
+
 -include .env
 
-.PHONY: help run worker build test vet fmt docker docker-db docker-kafka docker-down docker-logs worker-logs gate
+PG_HOST     ?= localhost
+PG_PORT     ?= 5432
+PG_USER     ?= postgres
+PG_PASSWORD ?= postgres
+PG_DB       ?= jaga_warung
+PG_SSLMODE  ?= disable
 
-# Defaults — applied only when .env is absent or doesn't set the key.
-PORT            ?= 8080
-DATABASE_URL    ?= host=127.0.0.1 user=postgres password=postgres dbname=jaga_warung port=5432 sslmode=disable TimeZone=Asia/Jakarta
-JWT_SECRET      ?= dev-only
-ADMIN_PHONE     ?= 081234567890
-ADMIN_PASSWORD  ?= devsecret123
-LOG_LEVEL       ?= info
-COMPOSE         ?= podman-compose
-# Empty = Kafka publisher disabled (no events, no broker needed).
-KAFKA_BROKERS   ?=
-KAFKA_GROUP_ID  ?= jaga-warung-worker
+GOOSE           := go tool goose
+MIGRATIONS_ROOT := migrations
+DSN             := postgres://$(PG_USER):$(PG_PASSWORD)@$(PG_HOST):$(PG_PORT)/$(PG_DB)?sslmode=$(PG_SSLMODE)
 
-# Export every variable (imported .env + the defaults above) so `make run` and
-# `make worker` see MIDTRANS_* and any other .env key without listing it inline.
-export
+.PHONY: help run dev build test vet fmt gate db-up db-down db-logs migrate migrate-up migrate-down migrate-status migrate-create
 
 help:
 	@echo 'Targets:'
-	@echo '  make run          — local dev (requires running Postgres; reads .env when present)'
-	@echo '  make worker       — kafka stock consumer (needs KAFKA_BROKERS + Postgres)'
-	@echo '  make docker       — start db + kafka + api + worker with podman-compose (reads .env via docker-compose)'
-	@echo '  make docker-db    — start only postgres in background'
-	@echo '  make docker-kafka — start only kafka + topic init in background (optional, publisher needs KAFKA_BROKERS)'
-	@echo '  make docker-down  — stop compose stack'
-	@echo '  make docker-logs  — follow api logs'
-	@echo '  make worker-logs  — follow worker logs'
-	@echo '  make build        — go build ./...'
-	@echo '  make test         — go test ./...'
-	@echo '  make vet          — go vet ./...'
-	@echo '  make fmt          — gofmt -w . && go vet ./...'
-	@echo '  make gate         — fmt + vet + build + test'
-	@echo ''
-	@echo 'Env overrides (highest precedence):'
-	@echo '  PORT=8080           api listen port'
-	@echo '  DATABASE_URL=...    postgres DSN'
-	@echo '  JWT_SECRET=...      jwt secret'
-	@echo '  ADMIN_PHONE=...     seeded admin phone'
-	@echo '  ADMIN_PASSWORD=...  seeded admin password'
-	@echo '  LOG_LEVEL=...       log level'
-	@echo '  KAFKA_BROKERS=...   comma-separated brokers; empty = publisher off'
-	@echo '  KAFKA_GROUP_ID=...  consumer group for make worker (default jaga-warung-worker)'
-	@echo ''
-	@echo 'Dotenv: variables from .env are imported into make and used as defaults.'
-	@echo 'Command-line > .env > Makefile ?= defaults.'
+	@echo '  make db-up    — start postgres in background (podman-compose)'
+	@echo '  make db-down  — stop and remove compose stack'
+	@echo '  make db-logs  — follow postgres logs'
+	@echo '  make migrate       — apply migrations for all modules (alias: migrate-up)'
+	@echo '  make migrate-down module=<module>   — roll back latest migration of a module'
+	@echo '  make migrate-status — show migration status for all modules'
+	@echo '  make migrate-create module=<module> name=<name> — create new SQL migration'
+	@echo '  make run      — go run ./cmd/api (reads .env)'
+	@echo '  make dev      — live reload with air (reads .env)'
+	@echo '  make build    — go build ./...'
+	@echo '  make test     — go test ./...'
+	@echo '  make vet      — go vet ./...'
+	@echo '  make fmt      — gofmt -w . && go vet ./...'
+	@echo '  make gate     — fmt + vet + build + test'
 
 run:
 	go run ./cmd/api
 
-worker:
-	go run ./cmd/worker
+dev:
+	@command -v air >/dev/null || { echo 'air not installed: go install github.com/air-verse/air@latest'; exit 1; }
+	air
 
 build:
 	go build ./...
@@ -68,22 +52,45 @@ fmt:
 	gofmt -w .
 	@go vet ./...
 
-docker:
-	$(COMPOSE) up --build
+gate: fmt vet build test
 
-docker-db:
+db-up:
 	$(COMPOSE) up -d db
 
-docker-kafka:
-	$(COMPOSE) up -d kafka kafka-init
-
-docker-down:
+db-down:
 	$(COMPOSE) down
 
-docker-logs:
-	$(COMPOSE) logs -f api
+db-logs:
+	$(COMPOSE) logs -f db
 
-worker-logs:
-	$(COMPOSE) logs -f worker
+migrate: migrate-up
 
-gate: fmt vet build test
+migrate-up:
+	@for dir in $(MIGRATIONS_ROOT)/*/; do \
+		[ -d "$$dir" ] || continue; \
+		mod=$$(basename "$$dir"); \
+		table=$$(echo "goose_$${mod}_version" | tr '-' '_'); \
+		echo "==> $$mod"; \
+		$(GOOSE) -dir "$$dir" -table "$$table" postgres "$(DSN)" up || exit 1; \
+	done
+
+migrate-down:
+	@test -n "$(module)" || { echo 'usage: make migrate-down module=<module>'; exit 1; }
+	@test -d "$(MIGRATIONS_ROOT)/$(module)" || { echo 'unknown module: $(module)'; exit 1; }
+	@table=$$(echo "goose_$(module)_version" | tr '-' '_'); \
+		$(GOOSE) -dir "$(MIGRATIONS_ROOT)/$(module)" -table "$$table" postgres "$(DSN)" down
+
+migrate-status:
+	@for dir in $(MIGRATIONS_ROOT)/*/; do \
+		[ -d "$$dir" ] || continue; \
+		mod=$$(basename "$$dir"); \
+		table=$$(echo "goose_$${mod}_version" | tr '-' '_'); \
+		echo "==> $$mod"; \
+		$(GOOSE) -dir "$$dir" -table "$$table" postgres "$(DSN)" status || exit 1; \
+	done
+
+migrate-create:
+	@test -n "$(module)" || { echo 'usage: make migrate-create module=<module> name=<name>'; exit 1; }
+	@test -n "$(name)" || { echo 'usage: make migrate-create module=<module> name=<name>'; exit 1; }
+	mkdir -p "$(MIGRATIONS_ROOT)/$(module)"
+	$(GOOSE) -dir "$(MIGRATIONS_ROOT)/$(module)" -s create $(name) sql

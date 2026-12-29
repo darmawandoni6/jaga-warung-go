@@ -2,103 +2,83 @@ package main
 
 import (
 	"context"
-	"fmt"
+	"errors"
+	"jaga-warung-go/internal/bootstrap"
 	"jaga-warung-go/internal/config"
-	httpDelivery "jaga-warung-go/internal/delivery/http"
-	"jaga-warung-go/internal/repository"
-	"jaga-warung-go/pkg/kafka"
-	"jaga-warung-go/pkg/logger"
-
-	"log"
+	"jaga-warung-go/internal/shared/database"
+	"jaga-warung-go/internal/shared/logger"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
-
-	"github.com/labstack/echo/v4"
-	"github.com/labstack/echo/v4/middleware"
 )
 
 func main() {
-	// Init Logger & Load Config
-	cfg := config.LoadConfig()
-	logger.InitLogger(cfg)
+	os.Exit(run())
+}
 
-	// Fail fast: without these no login can ever succeed.
-	if err := cfg.Validate(); err != nil {
-		log.Fatalf("Konfigurasi tidak valid: %v", err)
-	}
+func run() int {
+	cfg, err := config.Load()
 
-	// Inisialisasi Database via GORM menggunakan cfg.DatabaseURL
-	db, err := config.InitDB(cfg)
 	if err != nil {
-		log.Fatalf("Gagal inisialisasi database: %v", err)
+		slog.Error("load config", slog.Any("error", err))
+		return 1
 	}
 
-	// Kafka publisher: disabled (no-op) when KAFKA_BROKERS is empty. Publish
-	// failures are logged, never fatal — the DB write already committed.
-	pub := kafka.NewProducer(cfg.KafkaBrokers)
-	defer pub.Close()
+	log := logger.NewLogger(cfg.IsProd())
+	slog.SetDefault(log)
 
-	// Sync Database Schema
-	if err := repository.SyncDatabase(db); err != nil {
-		log.Fatalf("Gagal sync database: %v", err)
-	}
-
-	// Seed Data
-	repository.RunSeeders(db, repository.SeedConfig{
-		AdminPhone:    cfg.AdminPhone,
-		AdminPassword: cfg.AdminPassword,
-	})
-
-	// Ambil instance sql.DB untuk kebutuhan Graceful Shutdown / close connection
-	sqlDB, err := db.DB()
+	db, err := database.Connect(cfg)
 	if err != nil {
-		log.Fatalf("Gagal mendapatkan sql.DB instance: %v", err)
+		log.Error("connect database", slog.Any("error", err))
+		return 1
 	}
-	defer sqlDB.Close()
-
-	// Setup Echo Engine & Middleware
-	e := echo.New()
-
-	e.HTTPErrorHandler = httpDelivery.CustomHTTPErrorHandler
-	e.Use(middleware.RequestLogger())
-	e.Use(middleware.Recover())
-
-	// Register Router & Pass DB ke SetupRouter
-	httpDelivery.SetupRouter(e, db, cfg, pub)
-
-	// Setup net/http Server
-	server := &http.Server{
-		Addr:         fmt.Sprintf(":%s", cfg.Port),
-		Handler:      e,
-		ReadTimeout:  5 * time.Second,
-		WriteTimeout: 10 * time.Second,
-		IdleTimeout:  15 * time.Second,
-	}
-
-	// Run Server di goroutine
-	go func() {
-		log.Printf("Server berjalan di port %s...", cfg.Port)
-		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("Server error: %v", err)
+	defer func() {
+		if err := db.Close(); err != nil {
+			log.Error("close database", slog.Any("error", err))
 		}
 	}()
 
-	// Graceful Shutdown
-	quit := make(chan os.Signal, 1)
-	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
-	<-quit
+	router := bootstrap.NewRouter(bootstrap.Dependencies{
+		Config: cfg,
+		Logger: log,
+		DB:     db,
+	})
 
-	log.Println("Mematikan server secara bertahap...")
+	srv := &http.Server{
+		Addr:              ":" + cfg.HTTPPort,
+		Handler:           router,
+		ReadHeaderTimeout: 5 * time.Second,
+		IdleTimeout:       60 * time.Second,
+	}
+
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- srv.ListenAndServe()
+	}()
+
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+
+	select {
+	case err := <-errCh:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Error("server error", slog.Any("error", err))
+			return 1
+		}
+		return 0
+	case sig := <-stop:
+		log.Info("shutdown signal received", slog.String("signal", sig.String()))
+	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
-
-	if err := server.Shutdown(ctx); err != nil {
-		log.Fatalf("Shutdown forced: %v", err)
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Error("graceful shutdown", slog.Any("error", err))
+		return 1
 	}
-
-	log.Println("Server berhasil dihentikan secara aman")
+	log.Info("server stopped")
+	return 0
 }
