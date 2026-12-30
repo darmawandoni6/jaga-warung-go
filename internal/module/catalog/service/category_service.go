@@ -37,8 +37,18 @@ func (s *CategoryService) GetAllCategories(ctx context.Context) ([]domain.Catego
 	return s.repo.FindAll(ctx)
 }
 
-func (s *CategoryService) UpdateCategory(ctx context.Context, category *domain.Category) error {
-	return s.repo.Update(ctx, category)
+func (s *CategoryService) UpdateCategory(ctx context.Context, req *category.UpdateRequest) (*domain.Category, error) {
+	category := &domain.Category{
+		ID:   req.ID,
+		Name: req.Name,
+	}
+
+	err := s.repo.Update(ctx, category)
+	if err != nil {
+		return nil, err
+	}
+
+	return category, nil
 }
 
 func (s *CategoryService) DeleteCategory(ctx context.Context, id uuid.UUID) error {

@@ -3,6 +3,7 @@ package auth
 import (
 	"jaga-warung-go/internal/config"
 	"jaga-warung-go/internal/module/auth/handler"
+	authmiddleware "jaga-warung-go/internal/module/auth/middleware"
 	"jaga-warung-go/internal/module/auth/repository"
 	"jaga-warung-go/internal/module/auth/service"
 	"jaga-warung-go/internal/module/user/provider"
@@ -13,6 +14,7 @@ import (
 
 type Module struct {
 	AuthHandler *handler.AuthHandler
+	session     *service.SessionService
 }
 
 func NewModule(db *gorm.DB, session config.SessionConfig, userProvider provider.UserProvider) *Module {
@@ -35,6 +37,7 @@ func NewModule(db *gorm.DB, session config.SessionConfig, userProvider provider.
 
 	return &Module{
 		AuthHandler: authHandler,
+		session:     sessionService,
 	}
 }
 
@@ -42,4 +45,8 @@ func (m *Module) RegisterRoutes(router *gin.RouterGroup) {
 	RegisterRoutes(router, &Handlers{
 		Auth: m.AuthHandler,
 	})
+}
+
+func (m *Module) JWTAuth() gin.HandlerFunc {
+	return authmiddleware.JWTAuth(m.session)
 }

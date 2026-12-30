@@ -15,5 +15,9 @@ func RegisterRoutes(router *gin.RouterGroup, h *Handlers) {
 	{
 		// Category routes
 		categories.POST("", h.Category.CreateCategory)
+		categories.GET("", h.Category.GetAllCategories)
+		categories.PUT("", h.Category.UpdateCategory)
+		categories.GET("/:id", h.Category.GetCategoryByID)
+		categories.DELETE("/:id", h.Category.DeleteCategory)
 	}
 }

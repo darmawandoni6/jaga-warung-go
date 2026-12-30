@@ -1,0 +1,32 @@
+meta {
+  name: Get By Id
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/categories/{{id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+vars:pre-request {
+  id: 01a2c58e-f192-7543-ae52-83dd81f9f49c
+}
+
+tests {
+  test('category created', () => {
+    expect(res.status).to.equal(201);
+  });
+  if (res.status === 201) {
+    bru.setVar('category_id', res.body.data.id);
+  }
+}

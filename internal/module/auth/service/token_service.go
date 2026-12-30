@@ -1,19 +1,24 @@
 package service
 
 import (
+	"errors"
 	"jaga-warung-go/internal/module/auth/domain"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/google/uuid"
 )
 
 type Claims struct {
-	Phone string `json:"phone"`
+	Phone     string    `json:"phone"`
+	SessionID uuid.UUID `json:"session_id"`
+	Type      string    `json:"type"`
 	jwt.RegisteredClaims
 }
 
 type TokenService interface {
-	Generate(phone string) (*domain.GeneratedToken, error)
+	Generate(input domain.TokenInput) (*domain.GeneratedToken, error)
+	VerifyAccess(token string) (*domain.AccessClaims, error)
 }
 
 type SecretConfig struct {
@@ -33,39 +38,62 @@ func NewTokenService(accessToken, refreshToken *SecretConfig) TokenService {
 	}
 }
 
-func (s *jwtService) Generate(phone string) (*domain.GeneratedToken, error) {
+func (s *jwtService) Generate(input domain.TokenInput) (*domain.GeneratedToken, error) {
 	now := time.Now()
-	accessTokenClaims := Claims{
-		Phone: phone,
-		RegisteredClaims: jwt.RegisteredClaims{
-			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(s.accessToken.ExpiredIn)),
-			Subject:   phone,
-		},
-	}
 
-	var generatedToken domain.GeneratedToken
-	accessToken, err := jwt.NewWithClaims(jwt.SigningMethodHS256, accessTokenClaims).SignedString(s.accessToken.Secret)
+	accessExp := now.Add(s.accessToken.ExpiredIn)
+	accessToken, err := s.sign(input, domain.TokenTypeAccess, now, accessExp, s.accessToken.Secret)
 	if err != nil {
 		return nil, err
 	}
-	generatedToken.AccessToken = accessToken
-	generatedToken.AccessTokenExpiredAt = accessTokenClaims.ExpiresAt.Time
 
-	refreshTokenClaims := Claims{
-		Phone: phone,
-		RegisteredClaims: jwt.RegisteredClaims{
-			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(s.refreshToken.ExpiredIn)),
-			Subject:   phone,
-		},
-	}
-	refreshToken, err := jwt.NewWithClaims(jwt.SigningMethodHS256, refreshTokenClaims).SignedString(s.refreshToken.Secret)
+	refreshExp := now.Add(s.refreshToken.ExpiredIn)
+	refreshToken, err := s.sign(input, domain.TokenTypeRefresh, now, refreshExp, s.refreshToken.Secret)
 	if err != nil {
 		return nil, err
 	}
-	generatedToken.RefreshToken = refreshToken
-	generatedToken.RefreshTokenExpiredAt = refreshTokenClaims.ExpiresAt.Time
 
-	return &generatedToken, nil
+	return &domain.GeneratedToken{
+		AccessToken:           accessToken,
+		RefreshToken:          refreshToken,
+		AccessTokenExpiredAt:  accessExp,
+		RefreshTokenExpiredAt: refreshExp,
+	}, nil
+}
+
+func (s *jwtService) sign(input domain.TokenInput, typ string, now, exp time.Time, secret []byte) (string, error) {
+	claims := Claims{
+		Phone:     input.Phone,
+		SessionID: input.SessionID,
+		Type:      typ,
+		RegisteredClaims: jwt.RegisteredClaims{
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(exp),
+			Subject:   input.Phone,
+		},
+	}
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
+}
+
+func (s *jwtService) VerifyAccess(tokenString string) (*domain.AccessClaims, error) {
+	claims := &Claims{}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (any, error) {
+		if t.Method != jwt.SigningMethodHS256 {
+			return nil, errors.New("unexpected signing method")
+		}
+		return s.accessToken.Secret, nil
+	})
+	if err != nil {
+		if errors.Is(err, jwt.ErrTokenExpired) {
+			return nil, domain.ErrTokenExpired
+		}
+		return nil, domain.ErrInvalidToken
+	}
+	if !token.Valid || claims.Type != domain.TokenTypeAccess || claims.SessionID == uuid.Nil || claims.Phone == "" {
+		return nil, domain.ErrInvalidToken
+	}
+	return &domain.AccessClaims{
+		Phone:     claims.Phone,
+		SessionID: claims.SessionID,
+	}, nil
 }

@@ -2,6 +2,8 @@ package service
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"jaga-warung-go/internal/module/auth/domain"
 	"jaga-warung-go/internal/module/auth/dto/login"
@@ -36,41 +38,83 @@ func (s *SessionService) Login(ctx context.Context, phone, password string) (*lo
 		}
 		return nil, err
 	}
+	if user == nil {
+		return nil, domain.ErrInvalidCredentials
+	}
 	if err := s.hasher.Compare(user.PasswordHash, password); err != nil {
 		return nil, domain.ErrInvalidCredentials
 	}
 
-	generatedToken, err := s.jwt.Generate(phone)
+	existing, err := s.repository.GetSessionByPhone(ctx, user.Phone)
+	if err != nil && !errors.Is(err, domain.ErrSessionNotFound) {
+		return nil, err
+	}
+	if existing != nil {
+		if err := s.repository.DeleteSession(ctx, existing.ID); err != nil {
+			return nil, err
+		}
+	}
+
+	sessionID, err := uuid.NewV7()
+	if err != nil {
+		return nil, err
+	}
+	generatedToken, err := s.jwt.Generate(domain.TokenInput{
+		Phone:     user.Phone,
+		SessionID: sessionID,
+	})
 	if err != nil {
 		return nil, err
 	}
 
 	session := &domain.Session{
-		Phone:            phone,
-		RefreshTokenHash: generatedToken.AccessToken,
-		ExpiresAt:        generatedToken.AccessTokenExpiredAt,
+		ID:               sessionID,
+		Phone:            user.Phone,
+		RefreshTokenHash: hashToken(generatedToken.RefreshToken),
+		ExpiresAt:        generatedToken.RefreshTokenExpiredAt,
 	}
-
-	err = s.repository.GetSessionByPhone(ctx, session)
-	if err != nil && !errors.Is(err, domain.ErrSessionNotFound) {
-		return nil, err
-	}
-
-	if session.ID != uuid.Nil {
-		if err := s.repository.DeleteSession(ctx, session.ID); err != nil {
-			return nil, err
-		}
-	}
-
 	if err := s.repository.CreateSession(ctx, session); err != nil {
 		return nil, err
 	}
 
-	res := &login.LoginResponse{
+	return &login.LoginResponse{
 		AccessToken:  generatedToken.AccessToken,
 		RefreshToken: generatedToken.RefreshToken,
 		ExpiresIn:    int64(time.Until(generatedToken.AccessTokenExpiredAt).Seconds()),
 		TokenType:    "Bearer",
+	}, nil
+}
+
+func (s *SessionService) Authenticate(ctx context.Context, token string) (*domain.AuthSession, error) {
+	claims, err := s.jwt.VerifyAccess(token)
+	if err != nil {
+		return nil, err
 	}
-	return res, nil
+
+	session, err := s.repository.GetSessionByID(ctx, claims.SessionID)
+	if err != nil {
+		if errors.Is(err, domain.ErrSessionNotFound) {
+			return nil, domain.ErrSessionRevoked
+		}
+		return nil, err
+	}
+	if session.RevokedAt != nil {
+		return nil, domain.ErrSessionRevoked
+	}
+	if !session.ExpiresAt.IsZero() && time.Now().After(session.ExpiresAt) {
+		return nil, domain.ErrTokenExpired
+	}
+	if session.Phone != claims.Phone {
+		return nil, domain.ErrInvalidToken
+	}
+
+	return &domain.AuthSession{
+		Phone:     claims.Phone,
+		SessionID: claims.SessionID,
+	}, nil
+}
+
+func hashToken(token string) string {
+	sum := sha256.Sum256([]byte(token))
+	return hex.EncodeToString(sum[:])
 }

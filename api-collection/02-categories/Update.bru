@@ -1,0 +1,35 @@
+meta {
+  name: Update
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{base_url}}/api/v1/categories
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "id": "01a2c584-d454-7edc-ad02-9c93ee133ddb",
+    "name": "Minuman Edit"
+  }
+}
+
+tests {
+  test('category created', () => {
+    expect(res.status).to.equal(201);
+  });
+  if (res.status === 201) {
+    bru.setVar('category_id', res.body.data.id);
+  }
+}

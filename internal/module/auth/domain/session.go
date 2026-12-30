@@ -9,6 +9,21 @@ import (
 	"gorm.io/gorm"
 )
 
+const (
+	TokenTypeAccess  = "access"
+	TokenTypeRefresh = "refresh"
+)
+
+type Session struct {
+	ID               uuid.UUID
+	Phone            string
+	RefreshTokenHash string
+	ExpiresAt        time.Time
+	RevokedAt        *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+}
+
 type SessionModel struct {
 	ID               uuid.UUID `gorm:"type:uuid;primaryKey"`
 	Phone            string    `gorm:"type:varchar(15);not null;index"`
@@ -34,14 +49,24 @@ func (s *SessionModel) BeforeCreate(*gorm.DB) error {
 	return nil
 }
 
-type Session struct {
-	ID               uuid.UUID
-	Phone            string
-	RefreshTokenHash string
-	ExpiresAt        time.Time
-	RevokedAt        *time.Time
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
+func (m *SessionModel) FromDomain(session *Session) {
+	m.ID = session.ID
+	m.Phone = session.Phone
+	m.RefreshTokenHash = session.RefreshTokenHash
+	m.ExpiresAt = session.ExpiresAt
+	m.RevokedAt = session.RevokedAt
+	m.CreatedAt = session.CreatedAt
+	m.UpdatedAt = session.UpdatedAt
+}
+
+func (m *SessionModel) ToDomain(session *Session) {
+	session.ID = m.ID
+	session.Phone = m.Phone
+	session.RefreshTokenHash = m.RefreshTokenHash
+	session.ExpiresAt = m.ExpiresAt
+	session.RevokedAt = m.RevokedAt
+	session.CreatedAt = m.CreatedAt
+	session.UpdatedAt = m.UpdatedAt
 }
 
 var (
@@ -54,6 +79,21 @@ var (
 	ErrSessionRevoked      = apperr.New(apperr.CodeUnauthorized, "session telah dicabut")
 )
 
+type TokenInput struct {
+	Phone     string
+	SessionID uuid.UUID
+}
+
+type AccessClaims struct {
+	Phone     string
+	SessionID uuid.UUID
+}
+
+type AuthSession struct {
+	Phone     string
+	SessionID uuid.UUID
+}
+
 type GeneratedToken struct {
 	AccessToken           string
 	RefreshToken          string
@@ -63,26 +103,7 @@ type GeneratedToken struct {
 
 type SessionRepository interface {
 	CreateSession(ctx context.Context, session *Session) error
-	GetSessionByID(ctx context.Context, session *Session) error
-	GetSessionByPhone(ctx context.Context, session *Session) error
+	GetSessionByID(ctx context.Context, id uuid.UUID) (*Session, error)
+	GetSessionByPhone(ctx context.Context, phone string) (*Session, error)
 	DeleteSession(ctx context.Context, id uuid.UUID) error
-}
-
-func (session *SessionModel) FromDomain(payload *Session) {
-	session.Phone = payload.Phone
-	session.RefreshTokenHash = payload.RefreshTokenHash
-	session.ExpiresAt = payload.ExpiresAt
-}
-
-func (session *SessionModel) ToDomain(payload *Session) {
-	payload.Phone = session.Phone
-	payload.RefreshTokenHash = session.RefreshTokenHash
-	payload.ExpiresAt = session.ExpiresAt
-}
-
-func (session *Session) FromModel(model *SessionModel) {
-	session.ID = model.ID
-	session.RevokedAt = model.RevokedAt
-	session.CreatedAt = model.CreatedAt
-	session.UpdatedAt = model.UpdatedAt
 }

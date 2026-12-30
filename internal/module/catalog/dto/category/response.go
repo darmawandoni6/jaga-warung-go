@@ -19,11 +19,22 @@ type ListResponse struct {
 	Total int64      `json:"total"`
 }
 
-func FromDomain(category *domain.Category) Response {
+func ToResponse(category *domain.Category) Response {
 	return Response{
 		ID:        category.ID,
 		Name:      category.Name,
 		CreatedAt: category.CreatedAt,
 		UpdatedAt: category.UpdatedAt,
+	}
+}
+
+func ToListResponse(categories []domain.Category) ListResponse {
+	list := make([]Response, len(categories))
+	for i, category := range categories {
+		list[i] = ToResponse(&category)
+	}
+	return ListResponse{
+		List:  list,
+		Total: int64(len(categories)),
 	}
 }

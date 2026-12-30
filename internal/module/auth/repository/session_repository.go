@@ -23,53 +23,58 @@ func NewSessionRepository(db *gorm.DB) domain.SessionRepository {
 func (s *SessionRepository) CreateSession(ctx context.Context, session *domain.Session) error {
 	var model domain.SessionModel
 	model.FromDomain(session)
-	return s.db.WithContext(ctx).Create(&model).Error
-
+	if err := s.db.WithContext(ctx).Create(&model).Error; err != nil {
+		return err
+	}
+	session.ID = model.ID
+	session.CreatedAt = model.CreatedAt
+	session.UpdatedAt = model.UpdatedAt
+	return nil
 }
 
 func (s *SessionRepository) DeleteSession(ctx context.Context, id uuid.UUID) error {
 	now := time.Now()
 	res := s.db.WithContext(ctx).
 		Model(&domain.SessionModel{}).
-		Where("id = ?", id).
+		Where("id = ? AND revoked_at IS NULL", id).
 		Update("revoked_at", &now)
 
 	if res.Error != nil {
 		return res.Error
 	}
 	if res.RowsAffected == 0 {
-		return gorm.ErrRecordNotFound
+		return domain.ErrSessionNotFound
 	}
 	return nil
 }
 
-func (s *SessionRepository) GetSessionByID(ctx context.Context, session *domain.Session) error {
+func (s *SessionRepository) GetSessionByID(ctx context.Context, id uuid.UUID) (*domain.Session, error) {
 	var model domain.SessionModel
-	id := session.ID
-
-	err := s.db.WithContext(ctx).Where("id = ?", id).Where("revoked_at IS NULL").First(&model).Error
-	if err != nil {
+	if err := s.db.WithContext(ctx).
+		Where("id = ? AND revoked_at IS NULL", id).
+		First(&model).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return domain.ErrSessionNotFound
+			return nil, domain.ErrSessionNotFound
 		}
-		return err
+		return nil, err
 	}
-	return nil
-}
-
-func (s *SessionRepository) GetSessionByPhone(ctx context.Context, session *domain.Session) error {
-
-	var model domain.SessionModel
-	phone := session.Phone
-
-	err := s.db.WithContext(ctx).Where("phone = ?", phone).Where("revoked_at IS NULL").First(&model).Error
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return domain.ErrSessionNotFound
-		}
-		return err
-	}
+	session := &domain.Session{}
 	model.ToDomain(session)
+	return session, nil
+}
 
-	return nil
+func (s *SessionRepository) GetSessionByPhone(ctx context.Context, phone string) (*domain.Session, error) {
+	var model domain.SessionModel
+	if err := s.db.WithContext(ctx).
+		Where("phone = ? AND revoked_at IS NULL", phone).
+		Order("created_at DESC").
+		First(&model).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domain.ErrSessionNotFound
+		}
+		return nil, err
+	}
+	session := &domain.Session{}
+	model.ToDomain(session)
+	return session, nil
 }

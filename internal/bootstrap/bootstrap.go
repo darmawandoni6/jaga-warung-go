@@ -37,8 +37,10 @@ func NewRouter(deps Dependencies) *gin.Engine {
 
 	api := router.Group("/api/v1")
 	{
-		catalogModule.RegisterRoutes(api)
 		authModule.RegisterRoutes(api)
+
+		protected := api.Group("", authModule.JWTAuth())
+		catalogModule.RegisterRoutes(protected)
 	}
 
 	return router

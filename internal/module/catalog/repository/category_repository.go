@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 	"jaga-warung-go/internal/module/catalog/domain"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var _ domain.CategoryRepository = (*categoryRepository)(nil)
@@ -57,10 +57,11 @@ func (r *categoryRepository) FindAll(ctx context.Context) ([]domain.Category, er
 		return nil, err
 	}
 
-	categories := make([]domain.Category, 0, len(rows))
+	categories := make([]domain.Category, len(rows))
 	for i := range rows {
 		rows[i].ToDomain(&categories[i])
 	}
+
 	return categories, nil
 }
 
@@ -81,13 +82,12 @@ func (r *categoryRepository) FindByID(ctx context.Context, id uuid.UUID) (*domai
 }
 
 func (r *categoryRepository) Update(ctx context.Context, category *domain.Category) error {
-	now := time.Now()
+	var model domain.CategoryModel
 	res := r.db.WithContext(ctx).
-		Model(&domain.CategoryModel{}).
+		Model(&model).Clauses(clause.Returning{}).
 		Where("id = ?", category.ID).
 		Updates(map[string]any{
-			"name":       category.Name,
-			"updated_at": now,
+			"name": category.Name,
 		})
 	if res.Error != nil {
 		if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
@@ -99,6 +99,7 @@ func (r *categoryRepository) Update(ctx context.Context, category *domain.Catego
 		return domain.ErrCategoryNotFound
 	}
 
-	category.UpdatedAt = now
+	model.ToDomain(category)
+
 	return nil
 }
