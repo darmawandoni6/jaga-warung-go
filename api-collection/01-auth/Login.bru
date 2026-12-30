@@ -1,0 +1,36 @@
+meta {
+  name: Login
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/auth/login
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "phone": "{{phone}}",
+    "password": "{{password}}"
+  }
+}
+
+script:post-response {
+  if (res.status === 200 && res.body.data) {
+    bru.setVar('access_token', res.body.data.access_token);
+    bru.setVar('refresh_token', res.body.data.refresh_token);
+    bru.setVar('expires_in', res.body.data.expires_in);
+  }
+}
+
+tests {
+  test('login success', () => {
+    expect(res.status).to.equal(200);
+  });
+}

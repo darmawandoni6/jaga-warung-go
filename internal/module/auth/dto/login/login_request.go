@@ -1,4 +1,4 @@
-package dto
+package login
 
 import (
 	"jaga-warung-go/internal/shared/httpx"
@@ -6,7 +6,7 @@ import (
 )
 
 type LoginRequest struct {
-	Phone    string `json:"phone" validate:"required,e164"`
+	Phone    string `json:"phone" validate:"required,numeric,min=9,max=15"`
 	Password string `json:"password" validate:"required"`
 }
 

@@ -3,8 +3,6 @@ package provider
 import (
 	"context"
 	"jaga-warung-go/internal/module/user/domain"
-
-	"gorm.io/gorm"
 )
 
 type UserProvider interface {
@@ -13,11 +11,10 @@ type UserProvider interface {
 
 type auth_provider struct {
 	repo domain.UserRepository
-	db   *gorm.DB
 }
 
-func NewProvider(repo domain.UserRepository, db *gorm.DB) UserProvider {
-	return &auth_provider{repo: repo, db: db}
+func NewProvider(repo domain.UserRepository) UserProvider {
+	return &auth_provider{repo: repo}
 }
 
 func (p *auth_provider) GetUserByPhone(ctx context.Context, phone string) (*domain.UserModel, error) {

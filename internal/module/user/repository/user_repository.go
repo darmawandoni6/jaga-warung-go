@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"errors"
 	"jaga-warung-go/internal/module/user/domain"
 
 	"gorm.io/gorm"
@@ -19,7 +20,10 @@ func NewRepository(db *gorm.DB) domain.UserRepository {
 
 func (r *user_repository) GetUserByPhone(ctx context.Context, phone string) (*domain.UserModel, error) {
 	var user domain.UserModel
-	if err := r.db.Where("phone = ?", phone).First(&user).Error; err != nil {
+	if err := r.db.WithContext(ctx).Where("phone = ?", phone).First(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domain.ErrUserNotFound
+		}
 		return nil, err
 	}
 	return &user, nil

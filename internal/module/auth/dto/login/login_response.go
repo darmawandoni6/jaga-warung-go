@@ -1,4 +1,4 @@
-package dto
+package login
 
 type LoginResponse struct {
 	AccessToken  string `json:"access_token"`

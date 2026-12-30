@@ -1,7 +1,7 @@
 package service
 
 import (
-	"fmt"
+	"jaga-warung-go/internal/module/auth/domain"
 	"time"
 
 	"github.com/golang-jwt/jwt/v5"
@@ -13,48 +13,59 @@ type Claims struct {
 }
 
 type TokenService interface {
-	Generate(phone string) (string, error)
-	Validate(token string) (*Claims, error)
+	Generate(phone string) (*domain.GeneratedToken, error)
+}
+
+type SecretConfig struct {
+	Secret    []byte
+	ExpiredIn time.Duration
 }
 
 type jwtService struct {
-	secret    []byte
-	expiresIn time.Duration
+	accessToken  *SecretConfig
+	refreshToken *SecretConfig
 }
 
-func NewTokenService(secret string, expiresIn time.Duration) TokenService {
+func NewTokenService(accessToken, refreshToken *SecretConfig) TokenService {
 	return &jwtService{
-		secret:    []byte(secret),
-		expiresIn: expiresIn,
+		accessToken:  accessToken,
+		refreshToken: refreshToken,
 	}
 }
 
-func (s *jwtService) Generate(phone string) (string, error) {
+func (s *jwtService) Generate(phone string) (*domain.GeneratedToken, error) {
 	now := time.Now()
-	claims := Claims{
+	accessTokenClaims := Claims{
 		Phone: phone,
 		RegisteredClaims: jwt.RegisteredClaims{
 			IssuedAt:  jwt.NewNumericDate(now),
-			ExpiresAt: jwt.NewNumericDate(now.Add(s.expiresIn)),
+			ExpiresAt: jwt.NewNumericDate(now.Add(s.accessToken.ExpiredIn)),
 			Subject:   phone,
 		},
 	}
-	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(s.secret)
-}
 
-func (s *jwtService) Validate(token string) (*Claims, error) {
-	parsedToken, err := jwt.ParseWithClaims(token, &Claims{}, func(token *jwt.Token) (interface{}, error) {
-		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-			return nil, fmt.Errorf("unexpected signing method: %v", token.Header["alg"])
-		}
-		return s.secret, nil
-	})
+	var generatedToken domain.GeneratedToken
+	accessToken, err := jwt.NewWithClaims(jwt.SigningMethodHS256, accessTokenClaims).SignedString(s.accessToken.Secret)
 	if err != nil {
 		return nil, err
 	}
-	if claims, ok := parsedToken.Claims.(*Claims); ok && parsedToken.Valid {
-		return claims, nil
+	generatedToken.AccessToken = accessToken
+	generatedToken.AccessTokenExpiredAt = accessTokenClaims.ExpiresAt.Time
+
+	refreshTokenClaims := Claims{
+		Phone: phone,
+		RegisteredClaims: jwt.RegisteredClaims{
+			IssuedAt:  jwt.NewNumericDate(now),
+			ExpiresAt: jwt.NewNumericDate(now.Add(s.refreshToken.ExpiredIn)),
+			Subject:   phone,
+		},
 	}
-	return nil, fmt.Errorf("invalid token")
+	refreshToken, err := jwt.NewWithClaims(jwt.SigningMethodHS256, refreshTokenClaims).SignedString(s.refreshToken.Secret)
+	if err != nil {
+		return nil, err
+	}
+	generatedToken.RefreshToken = refreshToken
+	generatedToken.RefreshTokenExpiredAt = refreshTokenClaims.ExpiresAt.Time
+
+	return &generatedToken, nil
 }

@@ -23,13 +23,7 @@ func (UserModel) TableName() string {
 }
 
 var (
-	ErrInvalidCredentials  = apperr.New(apperr.CodeUnauthorized, "email atau password salah")
-	ErrAccountInactive     = apperr.New(apperr.CodeForbidden, "akun tidak aktif")
-	ErrInvalidToken        = apperr.New(apperr.CodeUnauthorized, "token tidak valid")
-	ErrTokenExpired        = apperr.New(apperr.CodeUnauthorized, "token telah kedaluwarsa")
-	ErrRefreshTokenInvalid = apperr.New(apperr.CodeUnauthorized, "refresh token tidak valid")
-	ErrSessionNotFound     = apperr.New(apperr.CodeNotFound, "session tidak ditemukan")
-	ErrSessionRevoked      = apperr.New(apperr.CodeUnauthorized, "session telah dicabut")
+	ErrUserNotFound = apperr.New(apperr.CodeNotFound, "pengguna tidak ditemukan")
 )
 
 type UserRepository interface {

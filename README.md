@@ -109,6 +109,11 @@ curl http://localhost:8080/health
 | `PG_MAX_OPEN_CONNS` | `25` | Opsional |
 | `PG_MAX_IDLE_CONNS` | `5` | Opsional |
 | `PG_CONN_MAX_LIFETIME` | `30m` | Opsional |
+| `SESSION_ACCESS_TOKEN_TTL` | `24h` | Umur access token |
+| `SESSION_REFRESH_TOKEN_TTL` | `168h` | Umur refresh token |
+| `SESSION_ACCESS_SECRET` | `access-secret` | Secret JWT access token |
+| `SESSION_REFRESH_SECRET` | `refresh-secret` | Secret JWT refresh token |
+| `SESSION_BCRYPT_COST` | `10` | Cost bcrypt password |
 
 ## Make targets
 

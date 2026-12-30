@@ -14,7 +14,7 @@ type SessionRepository struct {
 	db *gorm.DB
 }
 
-func NewSessionRepository(db *gorm.DB) *SessionRepository {
+func NewSessionRepository(db *gorm.DB) domain.SessionRepository {
 	return &SessionRepository{db: db}
 }
 

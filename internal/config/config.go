@@ -28,6 +28,7 @@ type Config struct {
 	HTTPPort         string
 	CORSAllowOrigins []string
 	Postgres         Postgres
+	Session          SessionConfig
 }
 
 type Postgres struct {
@@ -38,6 +39,14 @@ type Postgres struct {
 	DB       string
 	SSLMode  string
 	Pool     PoolConfig
+}
+
+type SessionConfig struct {
+	AccessTokenTTL  time.Duration
+	RefreshTokenTTL time.Duration
+	AccessSecret    string
+	RefreshSecret   string
+	SessionSalt     int
 }
 
 func (p Postgres) DSN() string {
@@ -93,6 +102,13 @@ func Load() (*Config, error) {
 			SSLMode:  envOr("PG_SSLMODE", "disable"),
 			Pool:     pgPool,
 		},
+		Session: SessionConfig{
+			AccessTokenTTL:  envDuration("SESSION_ACCESS_TOKEN_TTL", time.Hour*24),
+			RefreshTokenTTL: envDuration("SESSION_REFRESH_TOKEN_TTL", time.Hour*24*7),
+			AccessSecret:    envOr("SESSION_ACCESS_SECRET", "access-secret"),
+			RefreshSecret:   envOr("SESSION_REFRESH_SECRET", "refresh-secret"),
+			SessionSalt:     envInt("SESSION_BCRYPT_COST", 10),
+		},
 	}
 	for _, origin := range strings.Split(os.Getenv("CORS_ALLOW_ORIGINS"), ",") {
 		if origin = strings.TrimSpace(origin); origin != "" {
@@ -146,4 +162,24 @@ func envOr(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func envDuration(key string, def time.Duration) time.Duration {
+	if v := os.Getenv(key); v != "" {
+		if d, err := time.ParseDuration(v); err == nil {
+			return d
+		}
+	}
+
+	return def
+}
+
+func envInt(key string, def int) int {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.Atoi(v); err == nil {
+			return n
+		}
+	}
+
+	return def
 }

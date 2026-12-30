@@ -4,33 +4,32 @@ import (
 	"context"
 	"errors"
 	"jaga-warung-go/internal/module/auth/domain"
-	"jaga-warung-go/internal/module/auth/dto"
-	"jaga-warung-go/internal/module/auth/repository"
+	"jaga-warung-go/internal/module/auth/dto/login"
+	userDomain "jaga-warung-go/internal/module/user/domain"
 	"jaga-warung-go/internal/module/user/provider"
-
-	"gorm.io/gorm"
+	"time"
 )
 
 type SessionService struct {
 	UserProvider provider.UserProvider
-	Repository   repository.SessionRepository
+	Repository   domain.SessionRepository
 	hasher       PasswordHasher
+	jwt          TokenService
 }
 
-func NewSessionService(userProvider provider.UserProvider, repository repository.SessionRepository, hasher PasswordHasher) *SessionService {
+func NewSessionService(userProvider provider.UserProvider, repository domain.SessionRepository, hasher PasswordHasher, jwt TokenService) *SessionService {
 	return &SessionService{
 		UserProvider: userProvider,
 		Repository:   repository,
 		hasher:       hasher,
+		jwt:          jwt,
 	}
 }
 
-func (s *SessionService) Login(ctx context.Context, phone, password string) (*dto.LoginResponse, error) {
-	//check user exists
-
+func (s *SessionService) Login(ctx context.Context, phone, password string) (*login.LoginResponse, error) {
 	user, err := s.UserProvider.GetUserByPhone(ctx, phone)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if errors.Is(err, userDomain.ErrUserNotFound) {
 			return nil, domain.ErrInvalidCredentials
 		}
 		return nil, err
@@ -39,9 +38,16 @@ func (s *SessionService) Login(ctx context.Context, phone, password string) (*dt
 		return nil, domain.ErrInvalidCredentials
 	}
 
-	res := &dto.LoginResponse{
-		AccessToken:  "",
-		RefreshToken: "",
+	generatedToken, err := s.jwt.Generate(phone)
+	if err != nil {
+		return nil, err
+	}
+
+	res := &login.LoginResponse{
+		AccessToken:  generatedToken.AccessToken,
+		RefreshToken: generatedToken.RefreshToken,
+		ExpiresIn:    int64(time.Until(generatedToken.AccessTokenExpiredAt).Seconds()),
+		TokenType:    "Bearer",
 	}
 	return res, nil
 }
