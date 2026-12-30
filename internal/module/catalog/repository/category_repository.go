@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"jaga-warung-go/internal/module/catalog/domain"
-	"jaga-warung-go/internal/module/catalog/repository/models"
 	"time"
 
 	"github.com/google/uuid"
@@ -23,24 +22,22 @@ func NewCategoryRepository(db *gorm.DB) *categoryRepository {
 }
 
 func (r *categoryRepository) Create(ctx context.Context, category *domain.Category) error {
-	model := models.ToCategoryModel(category)
+	var model domain.CategoryModel
+	model.FromDomain(category)
 
-	if err := r.db.WithContext(ctx).Create(model).Error; err != nil {
+	if err := r.db.WithContext(ctx).Create(&model).Error; err != nil {
 		if errors.Is(err, gorm.ErrDuplicatedKey) {
 			return domain.ErrCategoryNameTaken
 		}
 		return err
 	}
-
-	category.ID = model.ID
-	category.CreatedAt = model.CreatedAt
-	category.UpdatedAt = model.UpdatedAt
+	model.ToDomain(category)
 
 	return nil
 }
 
 func (r *categoryRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	res := r.db.WithContext(ctx).Delete(&models.Category{}, "id = ?", id)
+	res := r.db.WithContext(ctx).Delete(&domain.CategoryModel{}, "id = ?", id)
 	if res.Error != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(res.Error, &pgErr) && pgErr.Code == "23503" {
@@ -55,33 +52,38 @@ func (r *categoryRepository) Delete(ctx context.Context, id uuid.UUID) error {
 }
 
 func (r *categoryRepository) FindAll(ctx context.Context) ([]domain.Category, error) {
-	var rows []models.Category
+	var rows []domain.CategoryModel
 	if err := r.db.WithContext(ctx).Order("created_at DESC").Find(&rows).Error; err != nil {
 		return nil, err
 	}
 
 	categories := make([]domain.Category, 0, len(rows))
 	for i := range rows {
-		categories = append(categories, *models.ToCategoryDomain(&rows[i]))
+		rows[i].ToDomain(&categories[i])
 	}
 	return categories, nil
 }
 
 func (r *categoryRepository) FindByID(ctx context.Context, id uuid.UUID) (*domain.Category, error) {
-	var model models.Category
+	var model domain.CategoryModel
+	var category domain.Category
 	if err := r.db.WithContext(ctx).First(&model, "id = ?", id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, domain.ErrCategoryNotFound
 		}
 		return nil, err
 	}
-	return models.ToCategoryDomain(&model), nil
+
+	model.ToDomain(&category)
+
+	return &category, nil
+
 }
 
 func (r *categoryRepository) Update(ctx context.Context, category *domain.Category) error {
 	now := time.Now()
 	res := r.db.WithContext(ctx).
-		Model(&models.Category{}).
+		Model(&domain.CategoryModel{}).
 		Where("id = ?", category.ID).
 		Updates(map[string]any{
 			"name":       category.Name,

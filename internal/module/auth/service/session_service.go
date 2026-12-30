@@ -8,26 +8,28 @@ import (
 	userDomain "jaga-warung-go/internal/module/user/domain"
 	"jaga-warung-go/internal/module/user/provider"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type SessionService struct {
-	UserProvider provider.UserProvider
-	Repository   domain.SessionRepository
+	userProvider provider.UserProvider
+	repository   domain.SessionRepository
 	hasher       PasswordHasher
 	jwt          TokenService
 }
 
 func NewSessionService(userProvider provider.UserProvider, repository domain.SessionRepository, hasher PasswordHasher, jwt TokenService) *SessionService {
 	return &SessionService{
-		UserProvider: userProvider,
-		Repository:   repository,
+		userProvider: userProvider,
+		repository:   repository,
 		hasher:       hasher,
 		jwt:          jwt,
 	}
 }
 
 func (s *SessionService) Login(ctx context.Context, phone, password string) (*login.LoginResponse, error) {
-	user, err := s.UserProvider.GetUserByPhone(ctx, phone)
+	user, err := s.userProvider.GetUserByPhone(ctx, phone)
 	if err != nil {
 		if errors.Is(err, userDomain.ErrUserNotFound) {
 			return nil, domain.ErrInvalidCredentials
@@ -40,6 +42,27 @@ func (s *SessionService) Login(ctx context.Context, phone, password string) (*lo
 
 	generatedToken, err := s.jwt.Generate(phone)
 	if err != nil {
+		return nil, err
+	}
+
+	session := &domain.Session{
+		Phone:            phone,
+		RefreshTokenHash: generatedToken.AccessToken,
+		ExpiresAt:        generatedToken.AccessTokenExpiredAt,
+	}
+
+	err = s.repository.GetSessionByPhone(ctx, session)
+	if err != nil && !errors.Is(err, domain.ErrSessionNotFound) {
+		return nil, err
+	}
+
+	if session.ID != uuid.Nil {
+		if err := s.repository.DeleteSession(ctx, session.ID); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := s.repository.CreateSession(ctx, session); err != nil {
 		return nil, err
 	}
 

@@ -4,30 +4,25 @@ meta {
   seq: 1
 }
 
-
 post {
   url: {{base_url}}/api/v1/categories
   body: json
   auth: bearer
 }
 
-
 headers {
   Content-Type: application/json
 }
-
-
-body:json {
-  {
-    "name": "Snack"
-  }
-}
-
 
 auth:bearer {
   token: {{access_token}}
 }
 
+body:json {
+  {
+    "name": "Minuman"
+  }
+}
 
 tests {
   test('category created', () => {

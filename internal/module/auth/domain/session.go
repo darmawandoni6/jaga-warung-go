@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 type SessionModel struct {
@@ -20,6 +21,27 @@ type SessionModel struct {
 
 func (SessionModel) TableName() string {
 	return "session"
+}
+
+func (s *SessionModel) BeforeCreate(*gorm.DB) error {
+	if s.ID == uuid.Nil {
+		id, err := uuid.NewV7()
+		if err != nil {
+			return err
+		}
+		s.ID = id
+	}
+	return nil
+}
+
+type Session struct {
+	ID               uuid.UUID
+	Phone            string
+	RefreshTokenHash string
+	ExpiresAt        time.Time
+	RevokedAt        *time.Time
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
 }
 
 var (
@@ -40,8 +62,27 @@ type GeneratedToken struct {
 }
 
 type SessionRepository interface {
-	CreateSession(ctx context.Context, session *SessionModel) error
-	GetSessionByID(ctx context.Context, id uuid.UUID) (*SessionModel, error)
-	GetSessionByPhone(ctx context.Context, phone string) (*SessionModel, error)
+	CreateSession(ctx context.Context, session *Session) error
+	GetSessionByID(ctx context.Context, session *Session) error
+	GetSessionByPhone(ctx context.Context, session *Session) error
 	DeleteSession(ctx context.Context, id uuid.UUID) error
+}
+
+func (session *SessionModel) FromDomain(payload *Session) {
+	session.Phone = payload.Phone
+	session.RefreshTokenHash = payload.RefreshTokenHash
+	session.ExpiresAt = payload.ExpiresAt
+}
+
+func (session *SessionModel) ToDomain(payload *Session) {
+	payload.Phone = session.Phone
+	payload.RefreshTokenHash = session.RefreshTokenHash
+	payload.ExpiresAt = session.ExpiresAt
+}
+
+func (session *Session) FromModel(model *SessionModel) {
+	session.ID = model.ID
+	session.RevokedAt = model.RevokedAt
+	session.CreatedAt = model.CreatedAt
+	session.UpdatedAt = model.UpdatedAt
 }
