@@ -1,0 +1,41 @@
+meta {
+  name: Create Debt
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/debts
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "customer_name": "Budi",
+    "customer_phone": "081299990000",
+    "amount": 50000,
+    "due_date": "2027-01-31",
+    "reason": "Beli rokok"
+  }
+}
+
+script:post-response {
+  if (res.status === 201 && res.body.data) {
+    bru.setVar('debt_id', res.body.data.id);
+  }
+}
+
+tests {
+  test('debt created', () => {
+    expect(res.status).to.equal(201);
+  });
+}

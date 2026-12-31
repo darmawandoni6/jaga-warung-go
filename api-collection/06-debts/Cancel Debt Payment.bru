@@ -1,0 +1,25 @@
+meta {
+  name: Cancel Debt Payment
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{base_url}}/api/v1/debts/{{debt_id}}/payments/{{debt_payment_id}}/cancel
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('debt payment cancelled', () => {
+    expect(res.status).to.equal(200);
+  });
+}

@@ -1,0 +1,25 @@
+meta {
+  name: Get Debt
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/debts/{{debt_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('get debt with payment logs', () => {
+    expect(res.status).to.equal(200);
+  });
+}
