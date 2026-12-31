@@ -22,9 +22,9 @@ body:json {
 
 script:post-response {
   if (res.status === 200 && res.body.data) {
-    bru.setVar('access_token', res.body.data.access_token);
-    bru.setVar('refresh_token', res.body.data.refresh_token);
-    bru.setVar('expires_in', res.body.data.expires_in);
+    bru.setEnvVar('access_token', res.body.data.access_token);
+    bru.setEnvVar('refresh_token', res.body.data.refresh_token);
+    bru.setEnvVar('expires_in', res.body.data.expires_in);
   }
 }
 
