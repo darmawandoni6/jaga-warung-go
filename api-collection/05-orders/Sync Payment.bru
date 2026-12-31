@@ -1,0 +1,25 @@
+meta {
+  name: Sync Payment
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{base_url}}/api/v1/payments/{{payment_id}}/sync
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('payment synced', () => {
+    expect(res.status).to.equal(200);
+  });
+}

@@ -6,6 +6,7 @@ import (
 	"jaga-warung-go/internal/module/catalog"
 	"jaga-warung-go/internal/module/inventory"
 	"jaga-warung-go/internal/module/order"
+	"jaga-warung-go/internal/module/paymentgateway"
 	"jaga-warung-go/internal/module/user"
 	"jaga-warung-go/internal/shared/database"
 	"jaga-warung-go/internal/shared/middleware"
@@ -35,10 +36,12 @@ func NewRouter(deps Dependencies) *gin.Engine {
 
 	catalogModule := catalog.NewModule(deps.DB.Postgres)
 	inventoryModule := inventory.NewModule(deps.DB.Postgres, catalogModule.ProductAdjustmentProvider)
+	paymentGatewayModule := paymentgateway.NewModule(deps.Config.Payment)
 	orderModule := order.NewModule(
 		deps.DB.Postgres,
 		catalogModule.ProductProvider,
 		inventoryModule.AdjustmentProvider,
+		paymentGatewayModule.Registry,
 	)
 	userModule := user.NewModule(deps.DB.Postgres)
 	authModule := auth.NewModule(deps.DB.Postgres, deps.Config.Session, userModule.Provider)
@@ -46,6 +49,7 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	api := router.Group("/api/v1")
 	{
 		authModule.RegisterRoutes(api)
+		orderModule.RegisterPublicRoutes(api)
 
 		protected := api.Group("", authModule.JWTAuth())
 		catalogModule.RegisterRoutes(protected)

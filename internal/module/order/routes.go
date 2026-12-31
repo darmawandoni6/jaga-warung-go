@@ -27,5 +27,10 @@ func RegisterRoutes(router *gin.RouterGroup, h *Handlers) {
 		payments.GET("/:id", h.Payment.GetPayment)
 		payments.POST("/:id/complete", h.Payment.CompletePayment)
 		payments.POST("/:id/cancel", h.Payment.CancelPayment)
+		payments.POST("/:id/sync", h.Payment.SyncPayment)
 	}
+}
+
+func RegisterPublicRoutes(router *gin.RouterGroup, h *Handlers) {
+	router.POST("/webhooks/payments/:provider", h.Payment.GatewayWebhook)
 }

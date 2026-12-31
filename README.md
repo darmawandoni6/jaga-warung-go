@@ -65,6 +65,10 @@ internal/module/catalog/                  modul katalog
   repository/                             implementasi GORM
   repository/models/                      model tabel
   module.go, routes.go                    wiring modul + route
+internal/module/paymentgateway/           adapter payment gateway (Midtrans, dst)
+  provider/                               kontrak gateway + registry
+  midtrans/                               adapter Midtrans Core API
+  module.go                               wiring adapter + registry
 internal/shared/                          kernel bersama
 migrations/<module>/*.sql                 migration goose per modul
 ```
@@ -114,6 +118,10 @@ curl http://localhost:8080/health
 | `SESSION_ACCESS_SECRET` | `access-secret` | Secret JWT access token |
 | `SESSION_REFRESH_SECRET` | `refresh-secret` | Secret JWT refresh token |
 | `SESSION_BCRYPT_COST` | `10` | Cost bcrypt password |
+| `PAYMENT_DEFAULT_GATEWAY` | `midtrans` | Gateway default untuk pembayaran QRIS |
+| `MIDTRANS_ENV` | `sandbox` | `sandbox`/`production` |
+| `MIDTRANS_SERVER_KEY` | kosong | Server key Midtrans untuk API |
+| `MIDTRANS_SIGNATURE_SECRET_KEY` | kosong | Signature Secret Key untuk verifikasi webhook |
 
 ## Make targets
 

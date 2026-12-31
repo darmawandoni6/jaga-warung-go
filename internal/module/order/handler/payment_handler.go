@@ -1,10 +1,15 @@
 package handler
 
 import (
+	"errors"
+	"io"
 	paymentdto "jaga-warung-go/internal/module/order/dto/payment"
 	"jaga-warung-go/internal/module/order/service"
+	gatewayProvider "jaga-warung-go/internal/module/paymentgateway/provider"
 	"jaga-warung-go/internal/shared/apperr"
 	"jaga-warung-go/internal/shared/httpx"
+	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
@@ -34,7 +39,7 @@ func (h *PaymentHandler) CreatePayment(ctx *gin.Context) {
 		return
 	}
 
-	payment, order, err := h.service.CreatePayment(ctx.Request.Context(), orderID, req.Metode)
+	payment, order, err := h.service.CreatePayment(ctx.Request.Context(), orderID, req.Metode, req.Gateway)
 	if err != nil {
 		httpx.Error(ctx, err)
 		return
@@ -86,4 +91,44 @@ func (h *PaymentHandler) GetPayment(ctx *gin.Context) {
 	}
 
 	httpx.OK(ctx, paymentdto.ToResponse(payment))
+}
+
+func (h *PaymentHandler) SyncPayment(ctx *gin.Context) {
+	paymentID, ok := pathUUID(ctx)
+	if !ok {
+		return
+	}
+
+	payment, order, err := h.service.SyncPayment(ctx.Request.Context(), paymentID)
+	if err != nil {
+		httpx.Error(ctx, err)
+		return
+	}
+
+	httpx.OK(ctx, paymentdto.ToActionResponse(payment, order))
+}
+
+func (h *PaymentHandler) GatewayWebhook(ctx *gin.Context) {
+	providerName := strings.ToLower(strings.TrimSpace(ctx.Param("provider")))
+	ctx.Request.Body = http.MaxBytesReader(ctx.Writer, ctx.Request.Body, 1<<20)
+	body, err := io.ReadAll(ctx.Request.Body)
+	if err != nil {
+		httpx.Error(ctx, apperr.New(apperr.CodeInvalidInput, "body notifikasi tidak valid"))
+		return
+	}
+
+	err = h.service.HandleGatewayNotification(ctx.Request.Context(), providerName, body)
+	if err == nil {
+		httpx.OK(ctx, nil)
+		return
+	}
+
+	switch {
+	case errors.Is(err, gatewayProvider.ErrInvalidSignature):
+		httpx.Error(ctx, apperr.New(apperr.CodeUnauthorized, "signature notifikasi tidak valid"))
+	case errors.Is(err, gatewayProvider.ErrInvalidNotification), errors.Is(err, gatewayProvider.ErrGatewayNotFound):
+		httpx.Error(ctx, apperr.New(apperr.CodeInvalidInput, err.Error()))
+	default:
+		httpx.Error(ctx, apperr.Internal(err))
+	}
 }

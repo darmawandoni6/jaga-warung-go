@@ -29,6 +29,18 @@ type Config struct {
 	CORSAllowOrigins []string
 	Postgres         Postgres
 	Session          SessionConfig
+	Payment          PaymentConfig
+}
+
+type PaymentConfig struct {
+	DefaultGateway string
+	Midtrans       MidtransConfig
+}
+
+type MidtransConfig struct {
+	Environment        string
+	ServerKey          string
+	SignatureSecretKey string
 }
 
 type Postgres struct {
@@ -90,6 +102,11 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
+	midtransEnv := strings.ToLower(strings.TrimSpace(envOr("MIDTRANS_ENV", "sandbox")))
+	if midtransEnv != "sandbox" && midtransEnv != "production" {
+		return nil, fmt.Errorf("invalid MIDTRANS_ENV %q: must be sandbox or production", midtransEnv)
+	}
+
 	cfg := &Config{
 		AppEnv:   envOr("APP_ENV", "dev"),
 		HTTPPort: httpPort,
@@ -108,6 +125,14 @@ func Load() (*Config, error) {
 			AccessSecret:    envOr("SESSION_ACCESS_SECRET", "access-secret"),
 			RefreshSecret:   envOr("SESSION_REFRESH_SECRET", "refresh-secret"),
 			SessionSalt:     envInt("SESSION_BCRYPT_COST", 10),
+		},
+		Payment: PaymentConfig{
+			DefaultGateway: strings.ToLower(strings.TrimSpace(envOr("PAYMENT_DEFAULT_GATEWAY", "midtrans"))),
+			Midtrans: MidtransConfig{
+				Environment:        midtransEnv,
+				ServerKey:          os.Getenv("MIDTRANS_SERVER_KEY"),
+				SignatureSecretKey: os.Getenv("MIDTRANS_SIGNATURE_SECRET_KEY"),
+			},
 		},
 	}
 	for _, origin := range strings.Split(os.Getenv("CORS_ALLOW_ORIGINS"), ",") {

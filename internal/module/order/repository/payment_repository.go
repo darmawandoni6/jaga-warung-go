@@ -85,3 +85,44 @@ func (r *paymentRepository) UpdateStatus(ctx context.Context, id uuid.UUID, stat
 
 	return nil
 }
+
+func (r *paymentRepository) UpdateGatewayCharge(ctx context.Context, id uuid.UUID, charge domain.PaymentGatewayCharge) error {
+	res := database.FromContext(ctx, r.db).
+		Model(&domain.PaymentModel{}).
+		Where("id = ? AND status = ?", id, domain.PaymentStatusPending).
+		Updates(map[string]any{
+			"gateway_transaction_id": nullableString(charge.TransactionID),
+			"gateway_status":         nullableString(charge.Status),
+			"qr_string":              nullableString(charge.QRString),
+			"qr_image_url":           nullableString(charge.QRImageURL),
+			"expires_at":             charge.ExpiresAt,
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrPaymentNotPending
+	}
+	return nil
+}
+
+func (r *paymentRepository) UpdateGatewayStatus(ctx context.Context, id uuid.UUID, gatewayStatus string) error {
+	res := database.FromContext(ctx, r.db).
+		Model(&domain.PaymentModel{}).
+		Where("id = ?", id).
+		Update("gateway_status", nullableString(gatewayStatus))
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrPaymentNotFound
+	}
+	return nil
+}
+
+func nullableString(value string) *string {
+	if value == "" {
+		return nil
+	}
+	return &value
+}

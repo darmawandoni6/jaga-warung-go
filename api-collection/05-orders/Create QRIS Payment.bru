@@ -1,0 +1,32 @@
+meta {
+  name: Create QRIS Payment
+  type: http
+  seq: 9
+}
+
+post {
+  url: {{base_url}}/api/v1/orders/{{order_id}}/payments
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "metode": "qris",
+    "gateway": "midtrans"
+  }
+}
+
+tests {
+  test('payment qris pending', () => {
+    expect(res.status).to.equal(201);
+  });
+}

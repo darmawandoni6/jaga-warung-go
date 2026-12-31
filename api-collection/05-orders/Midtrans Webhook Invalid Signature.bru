@@ -1,0 +1,32 @@
+meta {
+  name: Midtrans Webhook (Invalid Signature)
+  type: http
+  seq: 11
+}
+
+post {
+  url: {{base_url}}/api/v1/webhooks/payments/midtrans
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "order_id": "{{payment_id}}",
+    "status_code": "200",
+    "gross_amount": "1000.00",
+    "transaction_status": "settlement",
+    "payment_type": "qris",
+    "signature_key": "invalid"
+  }
+}
+
+tests {
+  test('invalid signature rejected', () => {
+    expect(res.status).to.equal(401);
+  });
+}

@@ -26,18 +26,27 @@ const (
 	PaymentStatusFailed    PaymentStatus = "failed"
 )
 
-const PaymentReasonUserCancelled = "user_cancelled"
+const (
+	PaymentReasonUserCancelled     = "user_cancelled"
+	PaymentReasonGatewayChargeFail = "gateway_charge_failed"
+)
 
 type PaymentModel struct {
-	ID        uuid.UUID     `gorm:"type:uuid;primaryKey"`
-	OrderID   uuid.UUID     `gorm:"type:uuid;not null;index"`
-	Metode    PaymentMethod `gorm:"type:varchar(20);not null"`
-	Status    PaymentStatus `gorm:"type:varchar(20);not null;default:pending"`
-	Jumlah    float64       `gorm:"not null;default:0"`
-	Reason    *string       `gorm:"type:varchar(255)"`
-	PaidAt    *time.Time
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID                   uuid.UUID     `gorm:"type:uuid;primaryKey"`
+	OrderID              uuid.UUID     `gorm:"type:uuid;not null;index"`
+	Metode               PaymentMethod `gorm:"type:varchar(20);not null"`
+	Status               PaymentStatus `gorm:"type:varchar(20);not null;default:pending"`
+	Jumlah               float64       `gorm:"not null;default:0"`
+	Reason               *string       `gorm:"type:varchar(255)"`
+	GatewayProvider      *string       `gorm:"type:varchar(30)"`
+	GatewayTransactionID *string       `gorm:"type:varchar(100)"`
+	GatewayStatus        *string       `gorm:"type:varchar(30)"`
+	QRString             *string       `gorm:"type:text"`
+	QRImageURL           *string       `gorm:"type:text"`
+	ExpiresAt            *time.Time    `gorm:"type:timestamptz"`
+	PaidAt               *time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
 }
 
 func (PaymentModel) TableName() string {
@@ -56,21 +65,39 @@ func (m *PaymentModel) BeforeCreate(*gorm.DB) error {
 }
 
 type Payment struct {
-	ID        uuid.UUID
-	OrderID   uuid.UUID
-	Metode    PaymentMethod
-	Status    PaymentStatus
-	Jumlah    float64
-	Reason    *string
-	PaidAt    *time.Time
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID                   uuid.UUID
+	OrderID              uuid.UUID
+	Metode               PaymentMethod
+	Status               PaymentStatus
+	Jumlah               float64
+	Reason               *string
+	GatewayProvider      *string
+	GatewayTransactionID *string
+	GatewayStatus        *string
+	QRString             *string
+	QRImageURL           *string
+	ExpiresAt            *time.Time
+	PaidAt               *time.Time
+	CreatedAt            time.Time
+	UpdatedAt            time.Time
+}
+
+type PaymentGatewayCharge struct {
+	TransactionID string
+	Status        string
+	QRString      string
+	QRImageURL    string
+	ExpiresAt     *time.Time
 }
 
 var (
-	ErrPaymentNotFound      = apperr.New(apperr.CodeNotFound, "payment tidak ditemukan")
-	ErrPaymentNotPending    = apperr.New(apperr.CodeInvalidInput, "payment tidak dalam status pending")
-	ErrPaymentPendingExists = apperr.New(apperr.CodeAlreadyExists, "payment pending untuk order ini sudah ada")
+	ErrPaymentNotFound                = apperr.New(apperr.CodeNotFound, "payment tidak ditemukan")
+	ErrPaymentNotPending              = apperr.New(apperr.CodeInvalidInput, "payment tidak dalam status pending")
+	ErrPaymentPendingExists           = apperr.New(apperr.CodeAlreadyExists, "payment pending untuk order ini sudah ada")
+	ErrPaymentGatewayUnavailable      = apperr.New(apperr.CodeInvalidInput, "gateway pembayaran tidak tersedia")
+	ErrPaymentManualCompleteCashOnly  = apperr.New(apperr.CodeInvalidInput, "payment QRIS tidak dapat diselesaikan manual")
+	ErrPaymentQRISAmountMustBeInteger = apperr.New(apperr.CodeInvalidInput, "total QRIS harus bilangan bulat")
+	ErrPaymentNotQRIS                 = apperr.New(apperr.CodeInvalidInput, "payment bukan QRIS")
 )
 
 type PaymentRepository interface {
@@ -78,6 +105,8 @@ type PaymentRepository interface {
 	FindByID(ctx context.Context, id uuid.UUID) (*Payment, error)
 	FindByIDForUpdate(ctx context.Context, id uuid.UUID) (*Payment, error)
 	UpdateStatus(ctx context.Context, id uuid.UUID, status PaymentStatus, paidAt *time.Time, reason *string) error
+	UpdateGatewayCharge(ctx context.Context, id uuid.UUID, charge PaymentGatewayCharge) error
+	UpdateGatewayStatus(ctx context.Context, id uuid.UUID, gatewayStatus string) error
 }
 
 func (m *PaymentModel) FromDomain(payment *Payment) {
@@ -87,6 +116,12 @@ func (m *PaymentModel) FromDomain(payment *Payment) {
 	m.Status = payment.Status
 	m.Jumlah = payment.Jumlah
 	m.Reason = payment.Reason
+	m.GatewayProvider = payment.GatewayProvider
+	m.GatewayTransactionID = payment.GatewayTransactionID
+	m.GatewayStatus = payment.GatewayStatus
+	m.QRString = payment.QRString
+	m.QRImageURL = payment.QRImageURL
+	m.ExpiresAt = payment.ExpiresAt
 	m.PaidAt = payment.PaidAt
 	m.CreatedAt = payment.CreatedAt
 	m.UpdatedAt = payment.UpdatedAt
@@ -99,6 +134,12 @@ func (m *PaymentModel) ToDomain(payment *Payment) {
 	payment.Status = m.Status
 	payment.Jumlah = m.Jumlah
 	payment.Reason = m.Reason
+	payment.GatewayProvider = m.GatewayProvider
+	payment.GatewayTransactionID = m.GatewayTransactionID
+	payment.GatewayStatus = m.GatewayStatus
+	payment.QRString = m.QRString
+	payment.QRImageURL = m.QRImageURL
+	payment.ExpiresAt = m.ExpiresAt
 	payment.PaidAt = m.PaidAt
 	payment.CreatedAt = m.CreatedAt
 	payment.UpdatedAt = m.UpdatedAt
