@@ -60,3 +60,50 @@ func TestVerifyAccessExpired(t *testing.T) {
 		t.Fatalf("err = %v, want ErrTokenExpired", err)
 	}
 }
+
+func TestVerifyRefresh(t *testing.T) {
+	svc := newTestTokenService(time.Hour, 24*time.Hour)
+	sessionID := uuid.New()
+	tokens, err := svc.Generate(domain.TokenInput{Phone: "081234567890", SessionID: sessionID})
+	if err != nil {
+		t.Fatalf("generate: %v", err)
+	}
+
+	claims, err := svc.VerifyRefresh(tokens.RefreshToken)
+	if err != nil {
+		t.Fatalf("verify refresh: %v", err)
+	}
+	if claims.Phone != "081234567890" || claims.SessionID != sessionID {
+		t.Fatalf("claims = %+v", claims)
+	}
+
+	if _, err := svc.VerifyRefresh(tokens.AccessToken); !errors.Is(err, domain.ErrRefreshTokenInvalid) {
+		t.Fatalf("access token as refresh error = %v, want ErrRefreshTokenInvalid", err)
+	}
+
+	expired := newTestTokenService(time.Hour, -time.Minute)
+	expiredTokens, err := expired.Generate(domain.TokenInput{Phone: "081234567890", SessionID: sessionID})
+	if err != nil {
+		t.Fatalf("generate expired: %v", err)
+	}
+	if _, err := expired.VerifyRefresh(expiredTokens.RefreshToken); !errors.Is(err, domain.ErrRefreshTokenInvalid) {
+		t.Fatalf("expired refresh error = %v, want ErrRefreshTokenInvalid", err)
+	}
+}
+
+func TestGenerateProducesUniqueRefreshTokens(t *testing.T) {
+	svc := newTestTokenService(time.Hour, 24*time.Hour)
+	input := domain.TokenInput{Phone: "081234567890", SessionID: uuid.New()}
+
+	first, err := svc.Generate(input)
+	if err != nil {
+		t.Fatalf("generate first: %v", err)
+	}
+	second, err := svc.Generate(input)
+	if err != nil {
+		t.Fatalf("generate second: %v", err)
+	}
+	if first.RefreshToken == second.RefreshToken {
+		t.Fatal("refresh tokens should be unique")
+	}
+}

@@ -19,6 +19,7 @@ type Claims struct {
 type TokenService interface {
 	Generate(input domain.TokenInput) (*domain.GeneratedToken, error)
 	VerifyAccess(token string) (*domain.AccessClaims, error)
+	VerifyRefresh(token string) (*domain.RefreshClaims, error)
 }
 
 type SecretConfig struct {
@@ -67,6 +68,7 @@ func (s *jwtService) sign(input domain.TokenInput, typ string, now, exp time.Tim
 		SessionID: input.SessionID,
 		Type:      typ,
 		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        uuid.NewString(),
 			IssuedAt:  jwt.NewNumericDate(now),
 			ExpiresAt: jwt.NewNumericDate(exp),
 			Subject:   input.Phone,
@@ -76,24 +78,43 @@ func (s *jwtService) sign(input domain.TokenInput, typ string, now, exp time.Tim
 }
 
 func (s *jwtService) VerifyAccess(tokenString string) (*domain.AccessClaims, error) {
-	claims := &Claims{}
-	token, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (any, error) {
-		if t.Method != jwt.SigningMethodHS256 {
-			return nil, errors.New("unexpected signing method")
-		}
-		return s.accessToken.Secret, nil
-	})
+	claims, err := s.verify(tokenString, s.accessToken.Secret, domain.TokenTypeAccess)
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
 			return nil, domain.ErrTokenExpired
 		}
 		return nil, domain.ErrInvalidToken
 	}
-	if !token.Valid || claims.Type != domain.TokenTypeAccess || claims.SessionID == uuid.Nil || claims.Phone == "" {
-		return nil, domain.ErrInvalidToken
-	}
 	return &domain.AccessClaims{
 		Phone:     claims.Phone,
 		SessionID: claims.SessionID,
 	}, nil
+}
+
+func (s *jwtService) VerifyRefresh(tokenString string) (*domain.RefreshClaims, error) {
+	claims, err := s.verify(tokenString, s.refreshToken.Secret, domain.TokenTypeRefresh)
+	if err != nil {
+		return nil, domain.ErrRefreshTokenInvalid
+	}
+	return &domain.RefreshClaims{
+		Phone:     claims.Phone,
+		SessionID: claims.SessionID,
+	}, nil
+}
+
+func (s *jwtService) verify(tokenString string, secret []byte, tokenType string) (*Claims, error) {
+	claims := &Claims{}
+	token, err := jwt.ParseWithClaims(tokenString, claims, func(t *jwt.Token) (any, error) {
+		if t.Method != jwt.SigningMethodHS256 {
+			return nil, errors.New("unexpected signing method")
+		}
+		return secret, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if !token.Valid || claims.Type != tokenType || claims.SessionID == uuid.Nil || claims.Phone == "" {
+		return nil, errors.New("invalid token claims")
+	}
+	return claims, nil
 }

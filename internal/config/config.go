@@ -135,12 +135,39 @@ func Load() (*Config, error) {
 			},
 		},
 	}
+	if cfg.IsProd() {
+		if err := validateProductionSessionSecrets(cfg.Session); err != nil {
+			return nil, err
+		}
+	}
 	for _, origin := range strings.Split(os.Getenv("CORS_ALLOW_ORIGINS"), ",") {
 		if origin = strings.TrimSpace(origin); origin != "" {
 			cfg.CORSAllowOrigins = append(cfg.CORSAllowOrigins, origin)
 		}
 	}
 	return cfg, nil
+}
+
+func validateProductionSessionSecrets(session SessionConfig) error {
+	access := strings.TrimSpace(session.AccessSecret)
+	refresh := strings.TrimSpace(session.RefreshSecret)
+	if len(access) < 32 || len(refresh) < 32 {
+		return fmt.Errorf("SESSION_ACCESS_SECRET dan SESSION_REFRESH_SECRET wajib minimal 32 karakter di production")
+	}
+	if isPlaceholderSecret(access) || isPlaceholderSecret(refresh) {
+		return fmt.Errorf("SESSION_ACCESS_SECRET dan SESSION_REFRESH_SECRET tidak boleh memakai nilai default/placeholder")
+	}
+	if access == refresh {
+		return fmt.Errorf("SESSION_ACCESS_SECRET dan SESSION_REFRESH_SECRET tidak boleh sama")
+	}
+	return nil
+}
+
+func isPlaceholderSecret(value string) bool {
+	lower := strings.ToLower(value)
+	return lower == "access-secret" ||
+		lower == "refresh-secret" ||
+		strings.Contains(lower, "change-me")
 }
 
 func loadPool(prefix string) (PoolConfig, error) {

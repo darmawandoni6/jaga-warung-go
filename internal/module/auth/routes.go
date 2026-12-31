@@ -14,5 +14,6 @@ func RegisterRoutes(router *gin.RouterGroup, h *Handlers) {
 	authRoutes := router.Group("/auth")
 	{
 		authRoutes.POST("login", h.Auth.Login)
+		authRoutes.POST("refresh", h.Auth.Refresh)
 	}
 }

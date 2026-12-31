@@ -48,6 +48,47 @@ func (s *SessionRepository) DeleteSession(ctx context.Context, id uuid.UUID) err
 	return nil
 }
 
+func (s *SessionRepository) RotateRefreshToken(ctx context.Context, id uuid.UUID, oldHash, newHash string, expiresAt time.Time) error {
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		res := tx.Model(&domain.SessionModel{}).
+			Where("id = ? AND refresh_token_hash = ? AND revoked_at IS NULL AND expires_at > now()", id, oldHash).
+			Updates(map[string]any{
+				"refresh_token_hash": newHash,
+				"expires_at":         expiresAt,
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected == 0 {
+			return domain.ErrRefreshTokenInvalid
+		}
+
+		used := &domain.UsedRefreshTokenModel{
+			TokenHash: oldHash,
+			SessionID: id,
+			UsedAt:    time.Now().UTC(),
+		}
+		if err := tx.Create(used).Error; err != nil {
+			if errors.Is(err, gorm.ErrDuplicatedKey) {
+				return domain.ErrRefreshTokenInvalid
+			}
+			return err
+		}
+		return nil
+	})
+}
+
+func (s *SessionRepository) IsRefreshTokenUsed(ctx context.Context, tokenHash string) (bool, error) {
+	var count int64
+	if err := s.db.WithContext(ctx).
+		Model(&domain.UsedRefreshTokenModel{}).
+		Where("token_hash = ?", tokenHash).
+		Count(&count).Error; err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}
+
 func (s *SessionRepository) GetSessionByID(ctx context.Context, id uuid.UUID) (*domain.Session, error) {
 	var model domain.SessionModel
 	if err := s.db.WithContext(ctx).

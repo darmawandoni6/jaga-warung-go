@@ -38,6 +38,16 @@ func (SessionModel) TableName() string {
 	return "session"
 }
 
+type UsedRefreshTokenModel struct {
+	TokenHash string    `gorm:"primaryKey"`
+	SessionID uuid.UUID `gorm:"type:uuid;not null;index"`
+	UsedAt    time.Time
+}
+
+func (UsedRefreshTokenModel) TableName() string {
+	return "used_refresh_tokens"
+}
+
 func (s *SessionModel) BeforeCreate(*gorm.DB) error {
 	if s.ID == uuid.Nil {
 		id, err := uuid.NewV7()
@@ -89,6 +99,11 @@ type AccessClaims struct {
 	SessionID uuid.UUID
 }
 
+type RefreshClaims struct {
+	Phone     string
+	SessionID uuid.UUID
+}
+
 type AuthSession struct {
 	Phone     string
 	SessionID uuid.UUID
@@ -106,4 +121,6 @@ type SessionRepository interface {
 	GetSessionByID(ctx context.Context, id uuid.UUID) (*Session, error)
 	GetSessionByPhone(ctx context.Context, phone string) (*Session, error)
 	DeleteSession(ctx context.Context, id uuid.UUID) error
+	RotateRefreshToken(ctx context.Context, id uuid.UUID, oldHash, newHash string, expiresAt time.Time) error
+	IsRefreshTokenUsed(ctx context.Context, tokenHash string) (bool, error)
 }
