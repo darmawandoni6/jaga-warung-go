@@ -157,8 +157,10 @@ func (s *PaymentService) CreatePayment(ctx context.Context, orderID uuid.UUID, m
 	}
 
 	charge, err := gateway.CreateQRIS(ctx, gatewayProvider.QRISChargeInput{
-		OrderID: payment.ID.String(),
-		Amount:  int64(math.Round(payment.Jumlah)),
+		OrderID:       payment.ID.String(),
+		Amount:        int64(math.Round(payment.Jumlah)),
+		CustomerName:  derefString(result.CustomerName),
+		CustomerPhone: derefString(result.CustomerPhone),
 	})
 	if err != nil {
 		if _, _, failErr := s.transitionPendingToTerminal(
@@ -433,11 +435,22 @@ func (s *PaymentService) HandleGatewayNotification(ctx context.Context, provider
 	}
 	paymentID, err := uuid.Parse(notification.OrderID)
 	if err != nil {
-		return fmt.Errorf("%w: order_id bukan uuid payment", gatewayProvider.ErrInvalidNotification)
+		appLogger.Warn(ctx, "ignoring gateway notification for non-payment order_id",
+			slog.String("gateway", gateway.Name()),
+			slog.String("order_id", notification.OrderID),
+		)
+		return nil
 	}
 
 	payment, err := s.paymentRepo.FindByID(ctx, paymentID)
 	if err != nil {
+		if errors.Is(err, domain.ErrPaymentNotFound) {
+			appLogger.Warn(ctx, "ignoring gateway notification for unknown payment",
+				slog.String("gateway", gateway.Name()),
+				slog.String("payment_id", paymentID.String()),
+			)
+			return nil
+		}
 		return err
 	}
 
@@ -643,6 +656,13 @@ func optionalString(value string) *string {
 		return nil
 	}
 	return &value
+}
+
+func derefString(value *string) string {
+	if value == nil {
+		return ""
+	}
+	return *value
 }
 
 func (s *PaymentService) GetPayment(ctx context.Context, paymentID uuid.UUID) (*domain.Payment, error) {

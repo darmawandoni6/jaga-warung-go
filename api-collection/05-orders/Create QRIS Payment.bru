@@ -25,6 +25,12 @@ body:json {
   }
 }
 
+script:post-response {
+  if (res.status === 201 && res.body.data) {
+    bru.setVar('payment_id', res.body.data.payment.id);
+  }
+}
+
 tests {
   test('payment qris pending', () => {
     expect(res.status).to.equal(201);

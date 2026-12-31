@@ -9,6 +9,7 @@ PG_PASSWORD ?= postgres
 PG_DB       ?= jaga_warung
 PG_SSLMODE  ?= disable
 
+AIR             := $(shell command -v air 2>/dev/null || printf '%s/bin/air' "$$(go env GOPATH)")
 GOOSE           := go tool goose
 MIGRATIONS_ROOT := migrations
 DSN             := postgres://$(PG_USER):$(PG_PASSWORD)@$(PG_HOST):$(PG_PORT)/$(PG_DB)?sslmode=$(PG_SSLMODE)
@@ -36,8 +37,8 @@ run:
 	go run ./cmd/api
 
 dev:
-	@command -v air >/dev/null || { echo 'air not installed: go install github.com/air-verse/air@latest'; exit 1; }
-	air
+	@test -x "$(AIR)" || { echo 'air not installed: go install github.com/air-verse/air@latest'; exit 1; }
+	$(AIR)
 
 build:
 	go build ./...

@@ -24,6 +24,10 @@ body:json {
   }
 }
 
+vars:pre-request {
+  order_id: 01a2ccb6-692f-7033-9376-0f4597c1d731
+}
+
 tests {
   test('payment pending', () => {
     expect(res.status).to.equal(201);

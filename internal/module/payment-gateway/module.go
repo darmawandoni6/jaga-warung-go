@@ -15,6 +15,7 @@ func NewModule(cfg config.PaymentConfig) *Module {
 		cfg.Midtrans.Environment,
 		cfg.Midtrans.ServerKey,
 		cfg.Midtrans.SignatureSecretKey,
+		cfg.Midtrans.NotificationURL,
 	)
 
 	return &Module{

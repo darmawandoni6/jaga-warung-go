@@ -34,7 +34,7 @@ type notificationPayload struct {
 	SignatureKey      string `json:"signature_key"`
 }
 
-func New(environment, serverKey, signatureSecret string) *Adapter {
+func New(environment, serverKey, signatureSecret, notificationURL string) *Adapter {
 	env := midtrans.Sandbox
 	if strings.EqualFold(environment, "production") {
 		env = midtrans.Production
@@ -42,6 +42,9 @@ func New(environment, serverKey, signatureSecret string) *Adapter {
 
 	client := coreapi.Client{}
 	client.New(serverKey, env)
+	if notificationURL != "" {
+		client.Options.SetPaymentOverrideNotification(notificationURL)
+	}
 	// SDK default sandbox logger dumps Authorization header at debug level.
 	client.HttpClient = &midtrans.HttpClientImplementation{
 		HttpClient: &http.Client{Timeout: 30 * time.Second},
@@ -70,6 +73,12 @@ func (a *Adapter) CreateQRIS(ctx context.Context, input gatewayProvider.QRISChar
 			OrderID:  input.OrderID,
 			GrossAmt: input.Amount,
 		},
+	}
+	if input.CustomerName != "" || input.CustomerPhone != "" {
+		req.CustomerDetails = &midtrans.CustomerDetails{
+			FName: input.CustomerName,
+			Phone: input.CustomerPhone,
+		}
 	}
 
 	// ponytail: SDK ignores ctx (req.WithContext result dropped); fix upstream or use custom HTTP if cancellation matters.

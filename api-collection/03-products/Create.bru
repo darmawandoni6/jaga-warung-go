@@ -32,6 +32,10 @@ body:json {
   }
 }
 
+vars:pre-request {
+  category_id: 01a2cc7d-cdae-74d1-9b52-12e5c97d8fe3
+}
+
 tests {
   test('product created', () => {
     expect(res.status).to.equal(200);

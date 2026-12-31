@@ -41,6 +41,7 @@ type MidtransConfig struct {
 	Environment        string
 	ServerKey          string
 	SignatureSecretKey string
+	NotificationURL    string
 }
 
 type Postgres struct {
@@ -132,6 +133,7 @@ func Load() (*Config, error) {
 				Environment:        midtransEnv,
 				ServerKey:          os.Getenv("MIDTRANS_SERVER_KEY"),
 				SignatureSecretKey: os.Getenv("MIDTRANS_SIGNATURE_SECRET_KEY"),
+				NotificationURL:    strings.TrimSpace(os.Getenv("MIDTRANS_NOTIFICATION_URL")),
 			},
 		},
 	}

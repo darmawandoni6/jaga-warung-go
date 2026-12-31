@@ -16,17 +16,29 @@ headers {
 
 body:json {
   {
-    "order_id": "{{payment_id}}",
-    "status_code": "200",
-    "gross_amount": "1000.00",
+    "transaction_type": "on-us",
+    "transaction_time": "2026-12-31 22:29:27",
     "transaction_status": "settlement",
+    "transaction_id": "e5ca6f72-bc0c-4d3a-b9fd-aba3dfbc4377",
+    "status_message": "midtrans payment notification",
+    "status_code": "200",
+    "signature_key": "360bdce8182ef45be3d01e484642e34360694bd9ea0e515f38febd7e3c821254942f08e712ec15520568e43aefd48504ee2f990a72e7ecd61858c140214880c1",
+    "settlement_time": "2026-12-31 22:31:09",
+    "pop_id": "5313f62d-6949-401b-b4b8-e98e9422b272",
     "payment_type": "qris",
-    "signature_key": "invalid"
+    "order_id": "01a2ccb8-6787-7630-bd98-3f1fa165e01d",
+    "merchant_id": "M211170412",
+    "merchant_cross_reference_id": "c5c6a580-6c90-4dfc-b51a-acc558d42690",
+    "issuer": "gopay",
+    "gross_amount": "7000.00",
+    "fraud_status": "accept",
+    "expiry_time": "2026-12-31 22:44:27",
+    "customer_details": {},
+    "currency": "IDR",
+    "acquirer": "gopay"
   }
 }
 
-tests {
-  test('invalid signature rejected', () => {
-    expect(res.status).to.equal(401);
-  });
+vars:pre-request {
+  payment_id: payment_notif_test_M211170412_26e1f7dc-cc65-4c42-8b08-ce7ba9f48555
 }

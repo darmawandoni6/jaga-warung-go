@@ -14,8 +14,10 @@ var (
 )
 
 type QRISChargeInput struct {
-	OrderID string
-	Amount  int64
+	OrderID       string
+	Amount        int64
+	CustomerName  string
+	CustomerPhone string
 }
 
 type QRISChargeResult struct {

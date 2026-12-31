@@ -23,16 +23,18 @@ type fakeHTTPClient struct {
 	cancel coreapi.CancelResponse
 	err    *sdk.Error
 
-	lastMethod string
-	lastURL    string
-	lastAPIKey *string
-	lastBody   []byte
+	lastMethod  string
+	lastURL     string
+	lastAPIKey  *string
+	lastOptions *sdk.ConfigOptions
+	lastBody    []byte
 }
 
-func (f *fakeHTTPClient) Call(method string, url string, apiKey *string, _ *sdk.ConfigOptions, body io.Reader, result interface{}) *sdk.Error {
+func (f *fakeHTTPClient) Call(method string, url string, apiKey *string, options *sdk.ConfigOptions, body io.Reader, result interface{}) *sdk.Error {
 	f.lastMethod = method
 	f.lastURL = url
 	f.lastAPIKey = apiKey
+	f.lastOptions = options
 	f.lastBody = nil
 	if body != nil {
 		f.lastBody, _ = io.ReadAll(body)
@@ -64,12 +66,15 @@ func TestCreateQRISBuildsRequestAndMapsResult(t *testing.T) {
 			},
 		},
 	}
-	adapter := New("sandbox", "server-key", "signature-secret")
+	notificationURL := "https://example.test/api/v1/webhooks/payments/midtrans"
+	adapter := New("sandbox", "server-key", "signature-secret", notificationURL)
 	adapter.client.HttpClient = fake
 
 	result, err := adapter.CreateQRIS(context.Background(), gatewayProvider.QRISChargeInput{
-		OrderID: "00000000-0000-0000-0000-000000000001",
-		Amount:  15000,
+		OrderID:       "00000000-0000-0000-0000-000000000001",
+		Amount:        15000,
+		CustomerName:  "Budi",
+		CustomerPhone: "08123456789",
 	})
 	if err != nil {
 		t.Fatalf("CreateQRIS() error = %v", err)
@@ -79,6 +84,9 @@ func TestCreateQRISBuildsRequestAndMapsResult(t *testing.T) {
 	}
 	if fake.lastAPIKey == nil || *fake.lastAPIKey != "server-key" {
 		t.Fatalf("api key = %v, want server-key", fake.lastAPIKey)
+	}
+	if fake.lastOptions == nil || fake.lastOptions.PaymentOverrideNotification == nil || *fake.lastOptions.PaymentOverrideNotification != notificationURL {
+		t.Fatalf("override notification = %+v, want %q", fake.lastOptions, notificationURL)
 	}
 
 	var payload map[string]any
@@ -94,6 +102,10 @@ func TestCreateQRISBuildsRequestAndMapsResult(t *testing.T) {
 	}
 	if details["gross_amount"] != float64(15000) {
 		t.Fatalf("gross_amount = %v, want 15000", details["gross_amount"])
+	}
+	customer, _ := payload["customer_details"].(map[string]any)
+	if customer["first_name"] != "Budi" || customer["phone"] != "08123456789" {
+		t.Fatalf("customer_details = %v", customer)
 	}
 
 	if result.TransactionID != "trx-1" || result.QRString != "000201QR" || result.QRImageURL != "https://img/v2.png" {
@@ -115,7 +127,7 @@ func TestGetStatusAndCancelUseExpectedEndpoints(t *testing.T) {
 			GrossAmount:       "15000.00",
 		},
 	}
-	adapter := New("production", "server-key", "signature-secret")
+	adapter := New("production", "server-key", "signature-secret", "")
 	adapter.client.HttpClient = fake
 
 	status, err := adapter.GetStatus(context.Background(), "pay-1")
@@ -148,7 +160,7 @@ func TestVerifyNotificationSignature(t *testing.T) {
 		"signature_key": "` + signature(secret, "pay-1", "200", "15000.00") + `"
 	}`)
 
-	adapter := New("sandbox", "server-key", secret)
+	adapter := New("sandbox", "server-key", secret, "")
 	notification, err := adapter.VerifyNotification(payload)
 	if err != nil {
 		t.Fatalf("VerifyNotification() error = %v", err)
@@ -165,7 +177,7 @@ func TestVerifyNotificationSignature(t *testing.T) {
 		t.Fatalf("missing fields error = %v, want ErrInvalidNotification", err)
 	}
 
-	unconfigured := New("sandbox", "server-key", "")
+	unconfigured := New("sandbox", "server-key", "", "")
 	if _, err := unconfigured.VerifyNotification(payload); !errors.Is(err, gatewayProvider.ErrGatewayNotConfigured) {
 		t.Fatalf("empty secret error = %v, want ErrGatewayNotConfigured", err)
 	}
