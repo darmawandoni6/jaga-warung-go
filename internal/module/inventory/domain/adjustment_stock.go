@@ -71,7 +71,7 @@ var (
 
 type AdjustmentStockRepository interface {
 	Create(ctx context.Context, adjustment *AdjustmentStock) error
-	FindAllByProduct(ctx context.Context, productID uuid.UUID, page, perPage int) ([]AdjustmentStock, int64, error)
+	FindAllByProduct(ctx context.Context, productID *uuid.UUID, page, perPage int) ([]AdjustmentStock, int64, error)
 }
 
 func NewAdjustmentStock(

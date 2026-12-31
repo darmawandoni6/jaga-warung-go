@@ -9,7 +9,7 @@ import (
 
 type ListRequest struct {
 	Search     *string    `form:"search" json:"search"`
-	CategoryID *uuid.UUID `form:"category_id" json:"category_id"`
+	CategoryID *uuid.UUID `form:"category_id,parser=encoding.TextUnmarshaler" json:"category_id"`
 	Aktif      *bool      `form:"aktif" json:"aktif"`
 	LowStock   *bool      `form:"low_stock" json:"low_stock"`
 	Page       int        `form:"page" json:"page" validate:"gte=1"`

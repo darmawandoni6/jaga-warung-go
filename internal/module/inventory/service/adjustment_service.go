@@ -61,6 +61,6 @@ func (s *AdjustmentStockService) CreateAdjustment(ctx context.Context, req *adju
 	return result, nil
 }
 
-func (s *AdjustmentStockService) FindAllByProduct(ctx context.Context, productID uuid.UUID, page, perPage int) ([]domain.AdjustmentStock, int64, error) {
+func (s *AdjustmentStockService) FindAllByProduct(ctx context.Context, productID *uuid.UUID, page, perPage int) ([]domain.AdjustmentStock, int64, error) {
 	return s.repo.FindAllByProduct(ctx, productID, page, perPage)
 }

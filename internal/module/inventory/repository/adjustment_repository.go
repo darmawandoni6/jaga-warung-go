@@ -32,16 +32,21 @@ func (r *adjustmentStockRepository) Create(ctx context.Context, adjustment *doma
 	return nil
 }
 
-func (r *adjustmentStockRepository) FindAllByProduct(ctx context.Context, productID uuid.UUID, page, perPage int) ([]domain.AdjustmentStock, int64, error) {
+func (r *adjustmentStockRepository) FindAllByProduct(ctx context.Context, productID *uuid.UUID, page, perPage int) ([]domain.AdjustmentStock, int64, error) {
 	var models []domain.AdjustmentStockModel
 	var count int64
 
-	if err := database.FromContext(ctx, r.db).Model(&domain.AdjustmentStockModel{}).Where("product_id = ?", productID).Count(&count).Error; err != nil {
+	q := database.FromContext(ctx, r.db).Model(&domain.AdjustmentStockModel{})
+	if productID != nil {
+		q = q.Where("product_id = ?", *productID)
+	}
+
+	if err := q.Count(&count).Error; err != nil {
 		return nil, 0, err
 	}
 
 	offset := (page - 1) * perPage
-	if err := database.FromContext(ctx, r.db).Order("created_at DESC").Where("product_id = ?", productID).Offset(offset).Limit(perPage).Find(&models).Error; err != nil {
+	if err := q.Order("created_at DESC").Offset(offset).Limit(perPage).Find(&models).Error; err != nil {
 		return nil, 0, err
 	}
 

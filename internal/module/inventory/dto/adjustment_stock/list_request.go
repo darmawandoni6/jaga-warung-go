@@ -7,9 +7,9 @@ import (
 )
 
 type ListRequest struct {
-	ProductID uuid.UUID `form:"product_id" json:"product_id" validate:"required"`
-	Page      int       `form:"page" json:"page" validate:"gte=1"`
-	PerPage   int       `form:"per_page" json:"per_page" validate:"gte=1,lte=100"`
+	ProductID *uuid.UUID `form:"product_id,parser=encoding.TextUnmarshaler" json:"product_id" validate:"omitempty"`
+	Page      int        `form:"page" json:"page" validate:"gte=1"`
+	PerPage   int        `form:"per_page" json:"per_page" validate:"gte=1,lte=100"`
 }
 
 func (r *ListRequest) DefaultValue() {

@@ -5,9 +5,15 @@ meta {
 }
 
 get {
-  url: {{base_url}}/api/v1/adjustment-stocks?product_id={{product_id}}&page=1&per_page=20
+  url: {{base_url}}/api/v1/adjustment-stocks?page=1&per_page=20
   body: none
   auth: bearer
+}
+
+params:query {
+  page: 1
+  per_page: 20
+  ~product_id: {{product_id}}
 }
 
 headers {
@@ -19,7 +25,7 @@ auth:bearer {
 }
 
 vars:pre-request {
-  product_id: 00000000-0000-0000-0000-000000000000
+  product_id: 01a2c9d9-84a5-77c4-a65d-9efe11d2c510
 }
 
 tests {

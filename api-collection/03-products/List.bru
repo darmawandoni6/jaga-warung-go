@@ -5,9 +5,17 @@ meta {
 }
 
 get {
-  url: {{base_url}}/api/v1/products?page=1&per_page=20&sort_by=created_at&sort_dir=desc
+  url: {{base_url}}/api/v1/products?page=1&per_page=20&sort_by=created_at&sort_dir=desc&category_id=01a2c580-6356-7334-9f71-d38f35eb851a
   body: none
   auth: bearer
+}
+
+params:query {
+  page: 1
+  per_page: 20
+  sort_by: created_at
+  sort_dir: desc
+  category_id: 01a2c580-6356-7334-9f71-d38f35eb851a
 }
 
 headers {

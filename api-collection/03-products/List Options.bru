@@ -5,9 +5,13 @@ meta {
 }
 
 get {
-  url: {{base_url}}/api/v1/products/options?search=
+  url: {{base_url}}/api/v1/products/options
   body: none
   auth: bearer
+}
+
+params:query {
+  ~search: 
 }
 
 headers {
