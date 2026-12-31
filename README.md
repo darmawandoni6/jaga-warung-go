@@ -70,7 +70,7 @@ internal/module/payment-gateway/           adapter payment gateway (Midtrans, ds
   midtrans/                               adapter Midtrans Core API
   module.go                               wiring adapter + registry
 internal/shared/                          kernel bersama
-migrations/<module>/*.sql                 migration goose per modul
+migrations/*.sql                         migration goose global
 ```
 
 ## Prasyarat
@@ -130,10 +130,12 @@ curl http://localhost:8080/health
 | `make db-up` | Jalankan PostgreSQL via podman-compose |
 | `make db-down` | Stop stack compose |
 | `make db-logs` | Follow log DB |
-| `make migrate` / `make migrate-up` | Apply migration semua modul |
-| `make migrate-down module=<m>` | Rollback migration terakhir modul |
-| `make migrate-status` | Status migration semua modul |
-| `make migrate-create module=<m> name=<n>` | Buat migration SQL baru |
+| `make db-backup` | Backup database ke `backups/jaga_warung.dump` |
+| `make db-restore [file=<path>]` | Restore database dari file dump |
+| `make migrate` / `make migrate-up` | Apply migration |
+| `make migrate-down` | Rollback migration terakhir |
+| `make migrate-status` | Status migration |
+| `make migrate-create name=<n>` | Buat migration SQL baru |
 | `make run` | `go run ./cmd/api` |
 | `make dev` | Live reload dengan air |
 | `make build` | `go build ./...` |
@@ -144,7 +146,7 @@ curl http://localhost:8080/health
 
 ## Migration
 
-File ada di `migrations/<module>/*.sql`, format goose:
+File ada di `migrations/*.sql`, format goose:
 
 ```sql
 -- +goose Up
@@ -154,19 +156,47 @@ CREATE TABLE ...;
 DROP TABLE ...;
 ```
 
-Tiap modul punya tabel versi sendiri `goose_<module>_version`, jadi penomoran mulai `00001` per modul.
+Semua migration memakai satu tabel versi `goose_db_version` dengan penomoran global.
 
 ```sh
-make migrate-create module=catalog name=create_categories
+make migrate-create name=create_categories
 make migrate
-make migrate-down module=catalog
+make migrate-status
+make migrate-down
 ```
+
+## Backup / Restore DB
+
+Backup default ada di `backups/jaga_warung.dump` dan ikut git supaya data dev bisa dipakai di PC lain. Bisa juga arahkan ke folder cloud:
+
+```sh
+make db-backup
+make db-backup BACKUP_DIR=~/Google\ Drive/jaga-warung
+```
+
+Pindah PC:
+
+```sh
+# PC lama
+make db-up
+make db-backup
+# commit/push backups/jaga_warung.dump ke git
+
+# PC baru
+git clone ...
+cp .env.example .env
+make db-up
+make db-restore file=backups/jaga_warung.dump
+make migrate-status
+```
+
+Stop `make dev` dulu sebelum restore. Restore men-drop lalu membuat ulang database dari dump.
 
 ## Menambah modul
 
 1. Buat `internal/module/<nama>/` dengan `domain`, `dto`, `handler`, `service`, `repository`, `module.go`, `routes.go`.
 2. Tulis entity + error + kontrak repository di `domain`.
-3. Buat migration di `migrations/<nama>/` lewat `make migrate-create`.
+3. Buat migration di `migrations/` lewat `make migrate-create name=create_<nama>`.
 4. Implementasi repository GORM + model di `repository/models`.
 5. Implementasi service dan handler.
 6. Daftarkan handler + route di `module.go`, lalu wire modul di `internal/bootstrap/bootstrap.go`.
