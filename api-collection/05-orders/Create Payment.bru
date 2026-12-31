@@ -1,0 +1,31 @@
+meta {
+  name: Create Payment
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{base_url}}/api/v1/orders/{{order_id}}/payments
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "metode": "cash"
+  }
+}
+
+tests {
+  test('payment pending', () => {
+    expect(res.status).to.equal(201);
+  });
+}

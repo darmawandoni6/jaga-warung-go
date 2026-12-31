@@ -180,7 +180,7 @@ func (r *productRepository) FindActiveProducts(ctx context.Context, search strin
 
 func (r *productRepository) FindByID(ctx context.Context, id uuid.UUID) (*domain.Product, error) {
 	var model domain.ProductModel
-	if err := r.db.WithContext(ctx).Preload("Category").First(&model, "id = ?", id).Error; err != nil {
+	if err := database.FromContext(ctx, r.db).Preload("Category").First(&model, "id = ?", id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, domain.ErrProductNotFound
 		}
@@ -223,4 +223,26 @@ func (r *productRepository) UpdateStock(ctx context.Context, id uuid.UUID, stok 
 	}
 
 	return nil
+}
+
+func (r *productRepository) FindInIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]domain.Product, error) {
+	if len(ids) == 0 {
+		return map[uuid.UUID]domain.Product{}, nil
+	}
+
+	var models []domain.ProductModel
+	err := database.FromContext(ctx, r.db).
+		Where("id IN ?", ids).
+		Find(&models).Error
+	if err != nil {
+		return nil, err
+	}
+
+	products := make(map[uuid.UUID]domain.Product, len(models))
+	for i := range models {
+		var p domain.Product
+		models[i].ToProduct(&p)
+		products[p.ID] = p
+	}
+	return products, nil
 }

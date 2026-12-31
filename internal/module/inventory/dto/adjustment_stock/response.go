@@ -8,15 +8,17 @@ import (
 )
 
 type Response struct {
-	ID        uuid.UUID                  `json:"id"`
-	ProductID uuid.UUID                  `json:"product_id"`
-	Jumlah    int                        `json:"jumlah"`
-	StokAwal  int                        `json:"stok_awal"`
-	StokAkhir int                        `json:"stok_akhir"`
-	Jenis     domain.AdjustmentStockType `json:"jenis"`
-	Alasan    string                     `json:"alasan"`
-	CreatedAt time.Time                  `json:"created_at"`
-	UpdatedAt time.Time                  `json:"updated_at"`
+	ID            uuid.UUID                  `json:"id"`
+	ProductID     uuid.UUID                  `json:"product_id"`
+	Jumlah        int                        `json:"jumlah"`
+	StokAwal      int                        `json:"stok_awal"`
+	StokAkhir     int                        `json:"stok_akhir"`
+	Jenis         domain.AdjustmentStockType `json:"jenis"`
+	Alasan        string                     `json:"alasan"`
+	ReferenceType *string                    `json:"reference_type"`
+	ReferenceID   *uuid.UUID                 `json:"reference_id"`
+	CreatedAt     time.Time                  `json:"created_at"`
+	UpdatedAt     time.Time                  `json:"updated_at"`
 }
 
 type ListResponse struct {
@@ -29,15 +31,17 @@ type ListResponse struct {
 
 func ToResponse(adjustment *domain.AdjustmentStock) Response {
 	return Response{
-		ID:        adjustment.ID,
-		ProductID: adjustment.ProductID,
-		Jumlah:    adjustment.Jumlah,
-		StokAwal:  adjustment.StokAwal,
-		StokAkhir: adjustment.StokAkhir,
-		Jenis:     adjustment.Jenis,
-		Alasan:    adjustment.Alasan,
-		CreatedAt: adjustment.CreatedAt,
-		UpdatedAt: adjustment.UpdatedAt,
+		ID:            adjustment.ID,
+		ProductID:     adjustment.ProductID,
+		Jumlah:        adjustment.Jumlah,
+		StokAwal:      adjustment.StokAwal,
+		StokAkhir:     adjustment.StokAkhir,
+		Jenis:         adjustment.Jenis,
+		Alasan:        adjustment.Alasan,
+		ReferenceType: adjustment.ReferenceType,
+		ReferenceID:   adjustment.ReferenceID,
+		CreatedAt:     adjustment.CreatedAt,
+		UpdatedAt:     adjustment.UpdatedAt,
 	}
 }
 

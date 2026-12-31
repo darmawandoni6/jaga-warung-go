@@ -2,9 +2,9 @@ package service
 
 import (
 	"context"
-	"jaga-warung-go/internal/module/catalog/provider"
 	"jaga-warung-go/internal/module/inventory/domain"
 	adjustmentstock "jaga-warung-go/internal/module/inventory/dto/adjustment_stock"
+	"jaga-warung-go/internal/module/inventory/provider"
 	"jaga-warung-go/internal/shared/database"
 
 	"github.com/google/uuid"
@@ -12,20 +12,20 @@ import (
 )
 
 type AdjustmentStockService struct {
-	repo            domain.AdjustmentStockRepository
-	productProvider provider.AdjustmentStockProvider
-	db              *gorm.DB
+	repo               domain.AdjustmentStockRepository
+	adjustmentProvider provider.AdjustmentProvider
+	db                 *gorm.DB
 }
 
 func NewAdjustmentStockService(
 	repo domain.AdjustmentStockRepository,
-	productProvider provider.AdjustmentStockProvider,
+	adjustmentProvider provider.AdjustmentProvider,
 	db *gorm.DB,
 ) *AdjustmentStockService {
 	return &AdjustmentStockService{
-		repo:            repo,
-		productProvider: productProvider,
-		db:              db,
+		repo:               repo,
+		adjustmentProvider: adjustmentProvider,
+		db:                 db,
 	}
 }
 
@@ -33,21 +33,13 @@ func (s *AdjustmentStockService) CreateAdjustment(ctx context.Context, req *adju
 	var result *domain.AdjustmentStock
 
 	err := database.WithTx(ctx, s.db, func(txCtx context.Context) error {
-		product, err := s.productProvider.GetActiveProductForUpdate(txCtx, req.ProductID)
+		adjustment, err := s.adjustmentProvider.CreateAdjustment(txCtx, provider.AdjustmentInput{
+			ProductID: req.ProductID,
+			Jumlah:    req.Jumlah,
+			Jenis:     string(req.Jenis),
+			Alasan:    req.Alasan,
+		})
 		if err != nil {
-			return err
-		}
-
-		adjustment, err := domain.NewAdjustmentStock(product.ID, product.Stok, req.Jumlah, req.Jenis, req.Alasan)
-		if err != nil {
-			return err
-		}
-
-		if err := s.productProvider.UpdateStock(txCtx, product.ID, adjustment.StokAkhir); err != nil {
-			return err
-		}
-
-		if err := s.repo.Create(txCtx, adjustment); err != nil {
 			return err
 		}
 

@@ -1,0 +1,38 @@
+meta {
+  name: Create Order
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/orders
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "customer_name": "Budi",
+    "customer_phone": "081299990000",
+    "items": [
+      {
+        "product_id": "{{product_id}}",
+        "jumlah": 2
+      }
+    ]
+  }
+}
+
+tests {
+  test('order created', () => {
+    expect(res.status).to.equal(201);
+  });
+}

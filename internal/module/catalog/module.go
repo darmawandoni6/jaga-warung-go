@@ -14,6 +14,7 @@ type Module struct {
 	CategoryHandler           *handler.CategoryHandler
 	ProductHandler            *handler.ProductHandler
 	ProductAdjustmentProvider provider.AdjustmentStockProvider
+	ProductProvider           provider.ProductProvider
 }
 
 func NewModule(db *gorm.DB) *Module {
@@ -27,11 +28,13 @@ func NewModule(db *gorm.DB) *Module {
 	productHandler := handler.NewProductHandler(productService)
 
 	productAdjustmentProvider := provider.NewAdjustmentStockProvider(productRepo)
+	productProvider := provider.NewProductProvider(productRepo)
 
 	return &Module{
 		CategoryHandler:           categoryHandler,
 		ProductHandler:            productHandler,
 		ProductAdjustmentProvider: productAdjustmentProvider,
+		ProductProvider:           productProvider,
 	}
 }
 

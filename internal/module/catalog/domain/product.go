@@ -89,6 +89,7 @@ type ProductRepository interface {
 	FindByID(ctx context.Context, id uuid.UUID) (*Product, error)
 	FindByIDForUpdate(ctx context.Context, id uuid.UUID) (*Product, error)
 	UpdateStock(ctx context.Context, id uuid.UUID, stok int) error
+	FindInIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]Product, error)
 }
 
 func (p *ProductModel) ToProduct(payload *Product) {

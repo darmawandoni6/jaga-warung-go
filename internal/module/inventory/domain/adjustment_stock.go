@@ -22,15 +22,17 @@ func (t AdjustmentStockType) Valid() bool {
 }
 
 type AdjustmentStockModel struct {
-	ID        uuid.UUID           `gorm:"type:uuid;primaryKey"`
-	ProductID uuid.UUID           `gorm:"type:uuid;not null;index"`
-	Jumlah    int                 `gorm:"not null"`
-	StokAwal  int                 `gorm:"not null"`
-	StokAkhir int                 `gorm:"not null"`
-	Jenis     AdjustmentStockType `gorm:"type:varchar(20);not null"`
-	Alasan    string              `gorm:"type:varchar(255);not null"`
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID            uuid.UUID           `gorm:"type:uuid;primaryKey"`
+	ProductID     uuid.UUID           `gorm:"type:uuid;not null;index"`
+	Jumlah        int                 `gorm:"not null"`
+	StokAwal      int                 `gorm:"not null"`
+	StokAkhir     int                 `gorm:"not null"`
+	Jenis         AdjustmentStockType `gorm:"type:varchar(20);not null"`
+	Alasan        string              `gorm:"type:varchar(255);not null"`
+	ReferenceType *string             `gorm:"type:varchar(50)"`
+	ReferenceID   *uuid.UUID          `gorm:"type:uuid"`
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 func (AdjustmentStockModel) TableName() string {
@@ -49,15 +51,17 @@ func (m *AdjustmentStockModel) BeforeCreate(*gorm.DB) error {
 }
 
 type AdjustmentStock struct {
-	ID        uuid.UUID
-	ProductID uuid.UUID
-	Jumlah    int
-	StokAwal  int
-	StokAkhir int
-	Jenis     AdjustmentStockType
-	Alasan    string
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	ID            uuid.UUID
+	ProductID     uuid.UUID
+	Jumlah        int
+	StokAwal      int
+	StokAkhir     int
+	Jenis         AdjustmentStockType
+	Alasan        string
+	ReferenceType *string
+	ReferenceID   *uuid.UUID
+	CreatedAt     time.Time
+	UpdatedAt     time.Time
 }
 
 var (
@@ -142,6 +146,8 @@ func (m *AdjustmentStockModel) FromDomain(adjustment *AdjustmentStock) {
 	m.StokAkhir = adjustment.StokAkhir
 	m.Jenis = adjustment.Jenis
 	m.Alasan = adjustment.Alasan
+	m.ReferenceType = adjustment.ReferenceType
+	m.ReferenceID = adjustment.ReferenceID
 	m.CreatedAt = adjustment.CreatedAt
 	m.UpdatedAt = adjustment.UpdatedAt
 }
@@ -154,6 +160,8 @@ func (m *AdjustmentStockModel) ToDomain(adjustment *AdjustmentStock) {
 	adjustment.StokAkhir = m.StokAkhir
 	adjustment.Jenis = m.Jenis
 	adjustment.Alasan = m.Alasan
+	adjustment.ReferenceType = m.ReferenceType
+	adjustment.ReferenceID = m.ReferenceID
 	adjustment.CreatedAt = m.CreatedAt
 	adjustment.UpdatedAt = m.UpdatedAt
 }

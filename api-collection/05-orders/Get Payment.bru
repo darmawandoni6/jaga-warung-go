@@ -1,0 +1,25 @@
+meta {
+  name: Get Payment
+  type: http
+  seq: 8
+}
+
+get {
+  url: {{base_url}}/api/v1/payments/{{payment_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('payment detail', () => {
+    expect(res.status).to.equal(200);
+  });
+}

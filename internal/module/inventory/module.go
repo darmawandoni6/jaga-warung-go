@@ -1,8 +1,9 @@
 package inventory
 
 import (
-	"jaga-warung-go/internal/module/catalog/provider"
+	catalogprovider "jaga-warung-go/internal/module/catalog/provider"
 	"jaga-warung-go/internal/module/inventory/handler"
+	"jaga-warung-go/internal/module/inventory/provider"
 	"jaga-warung-go/internal/module/inventory/repository"
 	"jaga-warung-go/internal/module/inventory/service"
 
@@ -12,15 +13,18 @@ import (
 
 type Module struct {
 	AdjustmentStockHandler *handler.AdjustmentStockHandler
+	AdjustmentProvider     provider.AdjustmentProvider
 }
 
-func NewModule(db *gorm.DB, productProvider provider.AdjustmentStockProvider) *Module {
+func NewModule(db *gorm.DB, productProvider catalogprovider.AdjustmentStockProvider) *Module {
 	adjustmentRepo := repository.NewAdjustmentStockRepository(db)
-	adjustmentService := service.NewAdjustmentStockService(adjustmentRepo, productProvider, db)
+	adjustmentProvider := provider.NewAdjustmentProvider(productProvider, adjustmentRepo)
+	adjustmentService := service.NewAdjustmentStockService(adjustmentRepo, adjustmentProvider, db)
 	adjustmentHandler := handler.NewAdjustmentStockHandler(adjustmentService)
 
 	return &Module{
 		AdjustmentStockHandler: adjustmentHandler,
+		AdjustmentProvider:     adjustmentProvider,
 	}
 }
 

@@ -43,14 +43,14 @@ func validationMessage(fe validator.FieldError) string {
 		return field + " is required"
 	case "email":
 		return field + " must be a valid email"
+	case "min", "gte":
+		return fmt.Sprintf("%s must be at least %s", field, fe.Param())
 	case "max", "lte":
 		return fmt.Sprintf("%s must be at most %s", field, fe.Param())
 	case "oneof":
 		return fmt.Sprintf("%s must be one of %s", field, fe.Param())
 	case "gt":
 		return fmt.Sprintf("%s must be greater than %s", field, fe.Param())
-	case "gte":
-		return fmt.Sprintf("%s must be at least %s", field, fe.Param())
 	default:
 		return field + " is invalid"
 	}

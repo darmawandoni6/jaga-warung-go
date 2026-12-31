@@ -1,0 +1,25 @@
+meta {
+  name: Get Order
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{base_url}}/api/v1/orders/{{order_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('order detail', () => {
+    expect(res.status).to.equal(200);
+  });
+}

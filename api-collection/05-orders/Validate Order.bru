@@ -1,0 +1,25 @@
+meta {
+  name: Validate Order
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{base_url}}/api/v1/orders/{{order_id}}/validate
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('draft validated', () => {
+    expect(res.status).to.equal(200);
+  });
+}
