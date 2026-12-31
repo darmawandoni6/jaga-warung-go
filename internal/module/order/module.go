@@ -6,7 +6,7 @@ import (
 	"jaga-warung-go/internal/module/order/handler"
 	"jaga-warung-go/internal/module/order/repository"
 	"jaga-warung-go/internal/module/order/service"
-	gatewayprovider "jaga-warung-go/internal/module/paymentgateway/provider"
+	gatewayprovider "jaga-warung-go/internal/module/payment-gateway/provider"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"

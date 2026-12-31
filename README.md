@@ -65,7 +65,7 @@ internal/module/catalog/                  modul katalog
   repository/                             implementasi GORM
   repository/models/                      model tabel
   module.go, routes.go                    wiring modul + route
-internal/module/paymentgateway/           adapter payment gateway (Midtrans, dst)
+internal/module/payment-gateway/           adapter payment gateway (Midtrans, dst)
   provider/                               kontrak gateway + registry
   midtrans/                               adapter Midtrans Core API
   module.go                               wiring adapter + registry

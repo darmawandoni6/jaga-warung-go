@@ -2,8 +2,8 @@ package paymentgateway
 
 import (
 	"jaga-warung-go/internal/config"
-	"jaga-warung-go/internal/module/paymentgateway/midtrans"
-	"jaga-warung-go/internal/module/paymentgateway/provider"
+	"jaga-warung-go/internal/module/payment-gateway/midtrans"
+	"jaga-warung-go/internal/module/payment-gateway/provider"
 )
 
 type Module struct {

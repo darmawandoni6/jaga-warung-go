@@ -5,7 +5,7 @@ import (
 	"io"
 	paymentdto "jaga-warung-go/internal/module/order/dto/payment"
 	"jaga-warung-go/internal/module/order/service"
-	gatewayProvider "jaga-warung-go/internal/module/paymentgateway/provider"
+	gatewayProvider "jaga-warung-go/internal/module/payment-gateway/provider"
 	"jaga-warung-go/internal/shared/apperr"
 	"jaga-warung-go/internal/shared/httpx"
 	"net/http"

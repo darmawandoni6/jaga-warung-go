@@ -6,7 +6,7 @@ import (
 	"jaga-warung-go/internal/module/catalog"
 	"jaga-warung-go/internal/module/inventory"
 	"jaga-warung-go/internal/module/order"
-	"jaga-warung-go/internal/module/paymentgateway"
+	"jaga-warung-go/internal/module/payment-gateway"
 	"jaga-warung-go/internal/module/user"
 	"jaga-warung-go/internal/shared/database"
 	"jaga-warung-go/internal/shared/middleware"

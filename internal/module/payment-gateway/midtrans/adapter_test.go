@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	gatewayProvider "jaga-warung-go/internal/module/paymentgateway/provider"
+	gatewayProvider "jaga-warung-go/internal/module/payment-gateway/provider"
 
 	sdk "github.com/midtrans/midtrans-go"
 	"github.com/midtrans/midtrans-go/coreapi"

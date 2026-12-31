@@ -8,7 +8,7 @@ import (
 	catalogProvider "jaga-warung-go/internal/module/catalog/provider"
 	inventoryProvider "jaga-warung-go/internal/module/inventory/provider"
 	"jaga-warung-go/internal/module/order/domain"
-	gatewayProvider "jaga-warung-go/internal/module/paymentgateway/provider"
+	gatewayProvider "jaga-warung-go/internal/module/payment-gateway/provider"
 	"jaga-warung-go/internal/shared/apperr"
 	"jaga-warung-go/internal/shared/database"
 	"log/slog"
