@@ -1,0 +1,169 @@
+package repository
+
+import (
+	"context"
+	"errors"
+	"jaga-warung-go/internal/module/catalog/domain"
+	"strings"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
+	"gorm.io/gorm"
+)
+
+var _ domain.ProductRepository = (*productRepository)(nil)
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+type productRepository struct {
+	db *gorm.DB
+}
+
+func NewProductRepository(db *gorm.DB) domain.ProductRepository {
+	return &productRepository{db: db}
+}
+
+func (r *productRepository) CreateProduct(ctx context.Context, product *domain.Product) error {
+	var model domain.ProductModel
+	product.ToProductModel(&model)
+
+	if err := r.db.WithContext(ctx).Create(&model).Error; err != nil {
+		if errors.Is(err, gorm.ErrDuplicatedKey) {
+			return domain.ErrProductBarcodeExists
+		}
+		return err
+	}
+	model.ToProduct(product)
+
+	return nil
+}
+
+func (r *productRepository) UpdateProduct(ctx context.Context, product *domain.Product) error {
+	res := r.db.WithContext(ctx).
+		Model(&domain.ProductModel{}).
+		Where("id = ?", product.ID).
+		Updates(map[string]any{
+			"name":         product.Name,
+			"barcode":      product.Barcode,
+			"harga_modal":  product.HargaModal,
+			"harga_jual":   product.HargaJual,
+			"stok":         product.Stok,
+			"stok_minimum": product.StokMinimum,
+			"satuan":       product.Satuan,
+			"aktif":        product.Aktif,
+			"category_id":  product.CategoryID,
+		})
+	if res.Error != nil {
+		if errors.Is(res.Error, gorm.ErrDuplicatedKey) {
+			return domain.ErrProductBarcodeExists
+		}
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrProductNotFound
+	}
+
+	return nil
+}
+
+func (r *productRepository) DeactivateProduct(ctx context.Context, id uuid.UUID) error {
+	res := r.db.WithContext(ctx).
+		Model(&domain.ProductModel{}).
+		Where("id = ?", id).
+		Update("aktif", false)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrProductNotFound
+	}
+
+	return nil
+}
+
+func (r *productRepository) DeleteProduct(ctx context.Context, id uuid.UUID) error {
+	res := r.db.WithContext(ctx).Delete(&domain.ProductModel{}, "id = ?", id)
+	if res.Error != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(res.Error, &pgErr) && pgErr.Code == "23503" {
+			return domain.ErrProductHasRelations
+		}
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrProductNotFound
+	}
+
+	return nil
+}
+
+func (r *productRepository) FindAllProducts(ctx context.Context, filter domain.ProductFilter) ([]domain.Product, int64, error) {
+	query := r.db.WithContext(ctx).Model(&domain.ProductModel{})
+
+	if filter.Search != "" {
+		pattern := "%" + likeEscaper.Replace(filter.Search) + "%"
+		query = query.Where("(name ILIKE ? OR barcode ILIKE ?)", pattern, pattern)
+	}
+	if filter.CategoryID != nil {
+		query = query.Where("category_id = ?", *filter.CategoryID)
+	}
+	if filter.Aktif != nil {
+		query = query.Where("aktif = ?", *filter.Aktif)
+	}
+	if filter.LowStock {
+		query = query.Where("stok <= stok_minimum")
+	}
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	sortColumns := map[string]string{
+		"name":       "name",
+		"harga_jual": "harga_jual",
+		"stok":       "stok",
+		"created_at": "created_at",
+	}
+	column, ok := sortColumns[filter.SortBy]
+	if !ok {
+		column = "created_at"
+	}
+	dir := "DESC"
+	if strings.EqualFold(filter.SortDir, "asc") {
+		dir = "ASC"
+	}
+
+	var models []domain.ProductModel
+	err := query.
+		Preload("Category").
+		Order(column + " " + dir).
+		Offset((filter.Page - 1) * filter.PerPage).
+		Limit(filter.PerPage).
+		Find(&models).Error
+	if err != nil {
+		return nil, 0, err
+	}
+
+	products := make([]domain.Product, len(models))
+	for i := range models {
+		models[i].ToProduct(&products[i])
+	}
+
+	return products, total, nil
+}
+
+func (r *productRepository) FindByID(ctx context.Context, id uuid.UUID) (*domain.Product, error) {
+	var model domain.ProductModel
+	if err := r.db.WithContext(ctx).Preload("Category").First(&model, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domain.ErrProductNotFound
+		}
+		return nil, err
+	}
+
+	product := &domain.Product{}
+	model.ToProduct(product)
+
+	return product, nil
+}

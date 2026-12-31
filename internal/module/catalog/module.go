@@ -11,6 +11,7 @@ import (
 
 type Module struct {
 	CategoryHandler *handler.CategoryHandler
+	ProductHandler  *handler.ProductHandler
 }
 
 func NewModule(db *gorm.DB) *Module {
@@ -19,13 +20,19 @@ func NewModule(db *gorm.DB) *Module {
 	categoryService := service.NewCategoryService(categoryRepo)
 	categoryHandler := handler.NewCategoryHandler(categoryService)
 
+	productRepo := repository.NewProductRepository(db)
+	productService := service.NewProductService(productRepo)
+	productHandler := handler.NewProductHandler(productService)
+
 	return &Module{
 		CategoryHandler: categoryHandler,
+		ProductHandler:  productHandler,
 	}
 }
 
 func (m *Module) RegisterRoutes(router *gin.RouterGroup) {
 	RegisterRoutes(router, &Handlers{
 		Category: m.CategoryHandler,
+		Product:  m.ProductHandler,
 	})
 }

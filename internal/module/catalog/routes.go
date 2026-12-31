@@ -8,6 +8,7 @@ import (
 
 type Handlers struct {
 	Category *handler.CategoryHandler
+	Product  *handler.ProductHandler
 }
 
 func RegisterRoutes(router *gin.RouterGroup, h *Handlers) {
@@ -19,5 +20,14 @@ func RegisterRoutes(router *gin.RouterGroup, h *Handlers) {
 		categories.PUT("", h.Category.UpdateCategory)
 		categories.GET("/:id", h.Category.GetCategoryByID)
 		categories.DELETE("/:id", h.Category.DeleteCategory)
+	}
+
+	products := router.Group("/products")
+	{
+		products.POST("", h.Product.CreateProduct)
+		products.GET("", h.Product.ListProducts)
+		products.PUT("/:id", h.Product.UpdateProduct)
+		products.DELETE("/:id", h.Product.DeleteProduct)
+		products.DELETE("/:id/permanent", h.Product.DeleteProductPermanent)
 	}
 }

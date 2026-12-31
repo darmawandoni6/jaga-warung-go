@@ -1,0 +1,39 @@
+meta {
+  name: Create
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/products
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "name": "Indomie Goreng",
+    "barcode": "8992388101010",
+    "harga_modal": 2500,
+    "harga_jual": 3500,
+    "stok": 100,
+    "stok_minimum": 10,
+    "satuan": "pcs",
+    "aktif": true,
+    "category_id": "{{category_id}}"
+  }
+}
+
+tests {
+  test('product created', () => {
+    expect(res.status).to.equal(200);
+  });
+}

@@ -1,0 +1,29 @@
+meta {
+  name: Delete
+  type: http
+  seq: 4
+}
+
+delete {
+  url: {{base_url}}/api/v1/products/{{product_id}}
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+vars:pre-request {
+  product_id: 00000000-0000-0000-0000-000000000000
+}
+
+tests {
+  test('product deactivated', () => {
+    expect(res.status).to.equal(200);
+  });
+}

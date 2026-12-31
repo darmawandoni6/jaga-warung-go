@@ -1,0 +1,43 @@
+meta {
+  name: Update
+  type: http
+  seq: 3
+}
+
+put {
+  url: {{base_url}}/api/v1/products/{{product_id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+vars:pre-request {
+  product_id: 00000000-0000-0000-0000-000000000000
+}
+
+body:json {
+  {
+    "name": "Indomie Goreng Edit",
+    "barcode": "8992388101010",
+    "harga_modal": 2500,
+    "harga_jual": 3500,
+    "stok": 100,
+    "stok_minimum": 10,
+    "satuan": "pcs",
+    "aktif": true,
+    "category_id": "{{category_id}}"
+  }
+}
+
+tests {
+  test('product updated', () => {
+    expect(res.status).to.equal(200);
+  });
+}
