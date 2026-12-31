@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
 )
 
 type DB struct {
@@ -33,7 +32,7 @@ func Connect(cfg *config.Config) (*DB, error) {
 
 func open(dialector gorm.Dialector, pool config.PoolConfig) (*gorm.DB, error) {
 	db, err := gorm.Open(dialector, &gorm.Config{
-		Logger:         logger.Default.LogMode(logger.Warn),
+		Logger:         newGormLogger(),
 		TranslateError: true,
 	})
 	if err != nil {

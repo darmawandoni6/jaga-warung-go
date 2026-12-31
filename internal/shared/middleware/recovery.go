@@ -1,7 +1,9 @@
 package middleware
 
 import (
+	"fmt"
 	"jaga-warung-go/internal/shared/apperr"
+	applogger "jaga-warung-go/internal/shared/logger"
 	"log/slog"
 	"net/http"
 	"runtime/debug"
@@ -9,15 +11,12 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func Recovery(log *slog.Logger) gin.HandlerFunc {
+func Recovery() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		defer func() {
 			if r := recover(); r != nil {
-				log.Error("panic recovered",
-					slog.Any("error", r),
-					slog.String("request_id", c.GetString(RequestIDKey)),
-					slog.String("method", c.Request.Method),
-					slog.String("path", c.Request.URL.Path),
+				applogger.ErrorMsg(c.Request.Context(), "panic recovered",
+					fmt.Errorf("panic recovered: %v", r),
 					slog.String("stack", string(debug.Stack())),
 				)
 				if !c.Writer.Written() {

@@ -10,6 +10,7 @@ import (
 	"jaga-warung-go/internal/module/auth/dto/login"
 	userDomain "jaga-warung-go/internal/module/user/domain"
 	"jaga-warung-go/internal/module/user/provider"
+	appLogger "jaga-warung-go/internal/shared/logger"
 	"log/slog"
 	"time"
 
@@ -141,7 +142,7 @@ func (s *SessionService) rejectRefreshToken(ctx context.Context, sessionID uuid.
 		if err := s.repository.DeleteSession(ctx, sessionID); err != nil && !errors.Is(err, domain.ErrSessionNotFound) {
 			return nil, err
 		}
-		slog.WarnContext(ctx, "refresh_token_reuse_detected", slog.String("session_id", sessionID.String()))
+		appLogger.Warn(ctx, "refresh_token_reuse_detected", slog.String("session_id", sessionID.String()))
 	}
 	return nil, domain.ErrRefreshTokenInvalid
 }

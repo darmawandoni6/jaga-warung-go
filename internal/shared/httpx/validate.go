@@ -31,9 +31,9 @@ func Validate(s any) error {
 	}
 	var errs validator.ValidationErrors
 	if errors.As(err, &errs) && len(errs) > 0 {
-		return apperr.New(apperr.CodeInvalidInput, validationMessage(errs[0]))
+		return apperr.Wrap(apperr.CodeInvalidInput, validationMessage(errs[0]), err)
 	}
-	return apperr.New(apperr.CodeInvalidInput, "invalid request body")
+	return apperr.Wrap(apperr.CodeInvalidInput, "invalid request body", err)
 }
 
 func validationMessage(fe validator.FieldError) string {

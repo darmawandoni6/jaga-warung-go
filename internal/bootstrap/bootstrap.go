@@ -6,18 +6,16 @@ import (
 	"jaga-warung-go/internal/module/catalog"
 	"jaga-warung-go/internal/module/inventory"
 	"jaga-warung-go/internal/module/order"
-	"jaga-warung-go/internal/module/payment-gateway"
+	paymentGateway "jaga-warung-go/internal/module/payment-gateway"
 	"jaga-warung-go/internal/module/user"
 	"jaga-warung-go/internal/shared/database"
 	"jaga-warung-go/internal/shared/middleware"
-	"log/slog"
 
 	"github.com/gin-gonic/gin"
 )
 
 type Dependencies struct {
 	Config *config.Config
-	Logger *slog.Logger
 	DB     *database.DB
 }
 
@@ -28,15 +26,15 @@ func NewRouter(deps Dependencies) *gin.Engine {
 	router := gin.New()
 	router.Use(
 		middleware.RequestID(),
-		middleware.Logger(deps.Logger),
-		middleware.Recovery(deps.Logger),
+		middleware.Logger(),
+		middleware.Recovery(),
 		middleware.CORS(deps.Config.CORSAllowOrigins),
 	)
-	router.GET("/health", healthHandler(deps.DB, deps.Logger))
+	router.GET("/health", healthHandler(deps.DB))
 
 	catalogModule := catalog.NewModule(deps.DB.Postgres)
 	inventoryModule := inventory.NewModule(deps.DB.Postgres, catalogModule.ProductAdjustmentProvider)
-	paymentGatewayModule := paymentgateway.NewModule(deps.Config.Payment)
+	paymentGatewayModule := paymentGateway.NewModule(deps.Config.Payment)
 	orderModule := order.NewModule(
 		deps.DB.Postgres,
 		catalogModule.ProductProvider,

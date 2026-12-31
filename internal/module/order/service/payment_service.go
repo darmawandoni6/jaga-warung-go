@@ -11,6 +11,7 @@ import (
 	gatewayProvider "jaga-warung-go/internal/module/payment-gateway/provider"
 	"jaga-warung-go/internal/shared/apperr"
 	"jaga-warung-go/internal/shared/database"
+	appLogger "jaga-warung-go/internal/shared/logger"
 	"log/slog"
 	"math"
 	"sort"
@@ -160,11 +161,6 @@ func (s *PaymentService) CreatePayment(ctx context.Context, orderID uuid.UUID, m
 		Amount:  int64(math.Round(payment.Jumlah)),
 	})
 	if err != nil {
-		slog.ErrorContext(ctx, "create qris charge failed",
-			slog.String("payment_id", payment.ID.String()),
-			slog.String("gateway", gateway.Name()),
-			slog.Any("error", err),
-		)
 		if _, _, failErr := s.transitionPendingToTerminal(
 			context.WithoutCancel(ctx),
 			payment.ID,
@@ -173,10 +169,7 @@ func (s *PaymentService) CreatePayment(ctx context.Context, orderID uuid.UUID, m
 			"",
 			true,
 		); failErr != nil {
-			slog.ErrorContext(ctx, "mark qris charge failed",
-				slog.String("payment_id", payment.ID.String()),
-				slog.Any("error", failErr),
-			)
+			appLogger.Error(ctx, failErr, slog.String("payment_id", payment.ID.String()))
 		}
 		return nil, nil, apperr.Wrap(apperr.CodeInternal, "gagal membuat pembayaran QRIS", err)
 	}
@@ -209,11 +202,6 @@ func (s *PaymentService) CreatePayment(ctx context.Context, orderID uuid.UUID, m
 		return nil
 	})
 	if err != nil {
-		slog.ErrorContext(ctx, "persist qris charge failed",
-			slog.String("payment_id", payment.ID.String()),
-			slog.String("gateway", gateway.Name()),
-			slog.Any("error", err),
-		)
 		return nil, nil, apperr.Wrap(apperr.CodeInternal, "gagal menyimpan pembayaran QRIS", err)
 	}
 
@@ -263,7 +251,7 @@ func (s *PaymentService) completePaymentInTx(txCtx context.Context, paymentID uu
 	// ── Idempotent: sudah paid → return sukses tanpa side-effect ──
 	if payment.Status == domain.PaymentStatusPaid {
 		if order.Status != domain.OrderStatusPaid {
-			slog.WarnContext(txCtx,
+			appLogger.Warn(txCtx,
 				"inconsistent state: payment paid but order not paid",
 				slog.String("payment_id", payment.ID.String()),
 				slog.String("order_id", order.ID.String()),
@@ -473,7 +461,7 @@ func (s *PaymentService) applyGatewayStatus(ctx context.Context, payment *domain
 	case "pending":
 		return s.markGatewayPending(ctx, payment.ID, rawStatus)
 	case "deny":
-		slog.WarnContext(ctx, "gateway payment denied, keep pending",
+		appLogger.Warn(ctx, "gateway payment denied, keep pending",
 			slog.String("payment_id", payment.ID.String()),
 			slog.String("gateway", gateway.Name()),
 		)
@@ -506,14 +494,14 @@ func (s *PaymentService) applyGatewayStatus(ctx context.Context, payment *domain
 			false,
 		)
 	case "refund":
-		slog.WarnContext(ctx, "gateway refund status ignored",
+		appLogger.Warn(ctx, "gateway refund status ignored",
 			slog.String("payment_id", payment.ID.String()),
 			slog.String("gateway", gateway.Name()),
 		)
 		order, err := s.orderRepo.FindByID(ctx, payment.OrderID)
 		return payment, order, err
 	default:
-		slog.WarnContext(ctx, "unknown gateway status ignored",
+		appLogger.Warn(ctx, "unknown gateway status ignored",
 			slog.String("payment_id", payment.ID.String()),
 			slog.String("gateway", gateway.Name()),
 			slog.String("status", status.TransactionStatus),
@@ -575,7 +563,7 @@ func (s *PaymentService) transitionPendingToTerminal(ctx context.Context, paymen
 			if strict {
 				return domain.ErrPaymentNotPending
 			}
-			slog.WarnContext(txCtx, "ignore gateway transition on terminal payment",
+			appLogger.Warn(txCtx, "ignore gateway transition on terminal payment",
 				slog.String("payment_id", payment.ID.String()),
 				slog.String("payment_status", string(payment.Status)),
 				slog.String("gateway_status", gatewayStatus),

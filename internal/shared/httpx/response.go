@@ -3,7 +3,7 @@ package httpx
 import (
 	"errors"
 	"jaga-warung-go/internal/shared/apperr"
-	"log/slog"
+	"jaga-warung-go/internal/shared/logger"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -55,9 +55,10 @@ func success(c *gin.Context, status int, data any) {
 }
 
 func Error(c *gin.Context, err error) {
+	logger.Error(c.Request.Context(), err)
+
 	var appErr *apperr.Error
 	if !errors.As(err, &appErr) {
-		slog.ErrorContext(c.Request.Context(), "unhandled error", slog.Any("error", err))
 		c.JSON(http.StatusInternalServerError, errorResponse{
 			Success: false,
 			Message: "internal server error",
@@ -69,9 +70,6 @@ func Error(c *gin.Context, err error) {
 	status, ok := statusByCode[appErr.Code]
 	if !ok {
 		status = http.StatusInternalServerError
-	}
-	if status >= http.StatusInternalServerError {
-		slog.ErrorContext(c.Request.Context(), "request failed", slog.Any("error", appErr))
 	}
 	c.JSON(status, errorResponse{
 		Success: false,

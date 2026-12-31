@@ -3,6 +3,7 @@ package middleware
 import (
 	"crypto/rand"
 	"encoding/hex"
+	applogger "jaga-warung-go/internal/shared/logger"
 
 	"github.com/gin-gonic/gin"
 )
@@ -19,6 +20,21 @@ func RequestID() gin.HandlerFunc {
 		}
 		c.Set(RequestIDKey, id)
 		c.Header("X-Request-ID", id)
+
+		params := make(map[string]any, len(c.Params))
+		for _, param := range c.Params {
+			params[param.Key] = param.Value
+		}
+		body, truncated := captureRequestBody(c.Request)
+		c.Request = c.Request.WithContext(applogger.WithRequestInfo(c.Request.Context(), applogger.RequestInfo{
+			RequestID:     id,
+			Method:        c.Request.Method,
+			Path:          c.Request.URL.Path,
+			Params:        params,
+			Query:         queryMap(c.Request),
+			Body:          body,
+			BodyTruncated: truncated,
+		}))
 		c.Next()
 	}
 }
