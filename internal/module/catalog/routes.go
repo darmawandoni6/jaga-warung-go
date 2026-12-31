@@ -26,6 +26,7 @@ func RegisterRoutes(router *gin.RouterGroup, h *Handlers) {
 	{
 		products.POST("", h.Product.CreateProduct)
 		products.GET("", h.Product.ListProducts)
+		products.GET("/options", h.Product.ListProductOptions)
 		products.PUT("/:id", h.Product.UpdateProduct)
 		products.DELETE("/:id", h.Product.DeleteProduct)
 		products.DELETE("/:id/permanent", h.Product.DeleteProductPermanent)

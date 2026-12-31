@@ -1,0 +1,25 @@
+meta {
+  name: List Options
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{base_url}}/api/v1/products/options?search=
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('product options', () => {
+    expect(res.status).to.equal(200);
+  });
+}

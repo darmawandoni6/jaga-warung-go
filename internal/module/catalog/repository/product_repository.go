@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"jaga-warung-go/internal/module/catalog/domain"
+	"jaga-warung-go/internal/shared/database"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgconn"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 var _ domain.ProductRepository = (*productRepository)(nil)
@@ -153,6 +155,29 @@ func (r *productRepository) FindAllProducts(ctx context.Context, filter domain.P
 	return products, total, nil
 }
 
+func (r *productRepository) FindActiveProducts(ctx context.Context, search string) ([]domain.Product, error) {
+	query := r.db.WithContext(ctx).
+		Model(&domain.ProductModel{}).
+		Where("aktif = ?", true)
+
+	if search != "" {
+		pattern := "%" + likeEscaper.Replace(search) + "%"
+		query = query.Where("(name ILIKE ? OR barcode ILIKE ?)", pattern, pattern)
+	}
+
+	var models []domain.ProductModel
+	if err := query.Order("name ASC").Find(&models).Error; err != nil {
+		return nil, err
+	}
+
+	products := make([]domain.Product, len(models))
+	for i := range models {
+		models[i].ToProduct(&products[i])
+	}
+
+	return products, nil
+}
+
 func (r *productRepository) FindByID(ctx context.Context, id uuid.UUID) (*domain.Product, error) {
 	var model domain.ProductModel
 	if err := r.db.WithContext(ctx).Preload("Category").First(&model, "id = ?", id).Error; err != nil {
@@ -166,4 +191,36 @@ func (r *productRepository) FindByID(ctx context.Context, id uuid.UUID) (*domain
 	model.ToProduct(product)
 
 	return product, nil
+}
+
+func (r *productRepository) FindByIDForUpdate(ctx context.Context, id uuid.UUID) (*domain.Product, error) {
+	var model domain.ProductModel
+	if err := database.FromContext(ctx, r.db).
+		Clauses(clause.Locking{Strength: "UPDATE"}).
+		First(&model, "id = ?", id).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, domain.ErrProductNotFound
+		}
+		return nil, err
+	}
+
+	product := &domain.Product{}
+	model.ToProduct(product)
+
+	return product, nil
+}
+
+func (r *productRepository) UpdateStock(ctx context.Context, id uuid.UUID, stok int) error {
+	res := database.FromContext(ctx, r.db).
+		Model(&domain.ProductModel{}).
+		Where("id = ?", id).
+		Update("stok", stok)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrProductNotFound
+	}
+
+	return nil
 }

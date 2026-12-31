@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"jaga-warung-go/internal/module/catalog/handler"
+	"jaga-warung-go/internal/module/catalog/provider"
 	"jaga-warung-go/internal/module/catalog/repository"
 	"jaga-warung-go/internal/module/catalog/service"
 
@@ -10,8 +11,9 @@ import (
 )
 
 type Module struct {
-	CategoryHandler *handler.CategoryHandler
-	ProductHandler  *handler.ProductHandler
+	CategoryHandler           *handler.CategoryHandler
+	ProductHandler            *handler.ProductHandler
+	ProductAdjustmentProvider provider.AdjustmentStockProvider
 }
 
 func NewModule(db *gorm.DB) *Module {
@@ -24,9 +26,12 @@ func NewModule(db *gorm.DB) *Module {
 	productService := service.NewProductService(productRepo)
 	productHandler := handler.NewProductHandler(productService)
 
+	productAdjustmentProvider := provider.NewAdjustmentStockProvider(productRepo)
+
 	return &Module{
-		CategoryHandler: categoryHandler,
-		ProductHandler:  productHandler,
+		CategoryHandler:           categoryHandler,
+		ProductHandler:            productHandler,
+		ProductAdjustmentProvider: productAdjustmentProvider,
 	}
 }
 

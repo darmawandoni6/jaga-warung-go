@@ -1,0 +1,38 @@
+meta {
+  name: Create Adjustment
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{base_url}}/api/v1/adjustment-stocks
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+vars:pre-request {
+  product_id: 00000000-0000-0000-0000-000000000000
+}
+
+body:json {
+  {
+    "product_id": "{{product_id}}",
+    "jumlah": 10,
+    "jenis": "masuk",
+    "alasan": "Stok opname"
+  }
+}
+
+tests {
+  test('adjustment created', () => {
+    expect(res.status).to.equal(201);
+  });
+}

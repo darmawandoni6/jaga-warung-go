@@ -62,6 +62,29 @@ func (h *ProductHandler) ListProducts(ctx *gin.Context) {
 	httpx.OK(ctx, result)
 }
 
+func (h *ProductHandler) ListProductOptions(ctx *gin.Context) {
+	var req product.OptionRequest
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		httpx.Error(ctx, apperr.New(apperr.CodeInvalidInput, err.Error()))
+		return
+	}
+
+	req.Normalize()
+
+	search := ""
+	if req.Search != nil {
+		search = *req.Search
+	}
+
+	products, err := h.service.ListActiveProducts(ctx.Request.Context(), search)
+	if err != nil {
+		httpx.Error(ctx, err)
+		return
+	}
+
+	httpx.OK(ctx, product.ToOptionListResponse(products))
+}
+
 func (h *ProductHandler) UpdateProduct(ctx *gin.Context) {
 	idStr := ctx.Param("id")
 	if idStr == "" {

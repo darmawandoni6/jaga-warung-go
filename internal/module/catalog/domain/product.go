@@ -85,7 +85,10 @@ type ProductRepository interface {
 	DeactivateProduct(ctx context.Context, id uuid.UUID) error
 	DeleteProduct(ctx context.Context, id uuid.UUID) error
 	FindAllProducts(ctx context.Context, filter ProductFilter) ([]Product, int64, error)
+	FindActiveProducts(ctx context.Context, search string) ([]Product, error)
 	FindByID(ctx context.Context, id uuid.UUID) (*Product, error)
+	FindByIDForUpdate(ctx context.Context, id uuid.UUID) (*Product, error)
+	UpdateStock(ctx context.Context, id uuid.UUID, stok int) error
 }
 
 func (p *ProductModel) ToProduct(payload *Product) {

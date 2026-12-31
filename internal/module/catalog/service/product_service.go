@@ -76,6 +76,10 @@ func (s *ProductService) DeleteProduct(ctx context.Context, id uuid.UUID) error 
 	return s.repo.DeleteProduct(ctx, id)
 }
 
+func (s *ProductService) ListActiveProducts(ctx context.Context, search string) ([]domain.Product, error) {
+	return s.repo.FindActiveProducts(ctx, search)
+}
+
 func (s *ProductService) ListProduct(ctx context.Context, req *product.ListRequest) (product.ListResponse, error) {
 	search := ""
 	if req.Search != nil {
