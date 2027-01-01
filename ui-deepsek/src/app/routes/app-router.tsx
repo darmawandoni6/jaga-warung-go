@@ -5,6 +5,8 @@ import { NotFoundPage } from '@/app/routes/not-found-page'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
+import { DebtDetailPage } from '@/features/debts/pages/debt-detail-page'
+import { DebtsPage } from '@/features/debts/pages/debts-page'
 import { InventoryAdjustmentsPage } from '@/features/inventory/pages/inventory-adjustments-page'
 import { InventoryPage } from '@/features/inventory/pages/inventory-page'
 import { OrderDetailPage } from '@/features/orders/pages/order-detail-page'
@@ -35,24 +37,8 @@ export function AppRouter() {
           path="/inventory/adjustments"
           element={<InventoryAdjustmentsPage />}
         />
-        <Route
-          path="/debts"
-          element={
-            <ModulePlaceholderPage
-              title="Debts"
-              description="Kelola kasbon pelanggan."
-            />
-          }
-        />
-        <Route
-          path="/debts/:id"
-          element={
-            <ModulePlaceholderPage
-              title="Debt Detail"
-              description="Detail kasbon dan riwayat pembayarannya."
-            />
-          }
-        />
+        <Route path="/debts" element={<DebtsPage />} />
+        <Route path="/debts/:id" element={<DebtDetailPage />} />
         <Route
           path="/profile"
           element={

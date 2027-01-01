@@ -18,6 +18,7 @@ try {
   const catalog = await server.ssrLoadModule('/src/lib/catalog-store.ts')
   const inventory = await server.ssrLoadModule('/src/lib/inventory-store.ts')
   const orders = await server.ssrLoadModule('/src/lib/order-store.ts')
+  const debts = await server.ssrLoadModule('/src/lib/debt-store.ts')
 
   const response = buildMockDashboardSummary('2026-12-01', '2026-12-31')
   assert.equal(response.period.from, '2026-12-01')
@@ -617,6 +618,196 @@ try {
     stockBeforeOrders,
   )
   assert.equal(catalog.getCatalogProductById(productB).stok, 12)
+
+  const debtSeed = debts.getDebt('d1b2c3d4-0001-4000-8000-000000000001')
+  assert.ok(debtSeed)
+  assert.equal(debtSeed.customer_name, 'Ibu Sari')
+  assert.equal(debtSeed.remaining_amount, 150000)
+  assert.equal(debtSeed.due_date, '2026-12-28')
+  assert.equal(debtSeed.is_overdue, true)
+  assert.equal(debtSeed.payments.length, 2)
+  assert.equal(debtSeed.payments[0].status, 'pending')
+  assert.equal(debtSeed.payments[0].metode, 'qris')
+  assert.ok(debtSeed.payments[0].qr_string)
+  assert.ok(debtSeed.payments[0].qr_image_url?.startsWith('data:image/svg+xml'))
+
+  const debtSummary = debts.getDebtSummary()
+  assert.equal(debtSummary.total_outstanding, 385000)
+  assert.equal(
+    debts.listDebts({ status: 'active', page: 1, per_page: 10 }).total,
+    3,
+  )
+  assert.equal(
+    debts.listDebts({ search: 'sari', page: 1, per_page: 10 }).total,
+    1,
+  )
+  assert.equal(
+    debts.listDebts({ search: '081234567812', page: 1, per_page: 10 }).total,
+    1,
+  )
+  assert.equal(
+    debts.listDebts({ status: 'paid', page: 1, per_page: 10 }).total,
+    2,
+  )
+  assert.equal(
+    debts.listDebts({ page: 1, per_page: 2 }).total_page,
+    3,
+  )
+
+  assert.equal(
+    debts.createDebt({
+      customer_name: '   ',
+      customer_phone: '0812',
+      amount: 10000,
+      due_date: '2027-01-10',
+    }).field,
+    'customer_name',
+  )
+  assert.equal(
+    debts.createDebt({
+      customer_name: 'Tester',
+      customer_phone: '',
+      amount: 10000,
+      due_date: '2027-01-10',
+    }).field,
+    'customer_phone',
+  )
+  assert.equal(
+    debts.createDebt({
+      customer_name: 'Tester',
+      customer_phone: '0812',
+      amount: 0,
+      due_date: '2027-01-10',
+    }).message,
+    'jumlah utang harus lebih besar dari 0',
+  )
+  assert.equal(
+    debts.createDebt({
+      customer_name: 'Tester',
+      customer_phone: '0812',
+      amount: 10000,
+      due_date: '2027-02-30',
+    }).field,
+    'due_date',
+  )
+
+  const createdDebt = debts.createDebt({
+    customer_name: 'Tester Kasbon',
+    customer_phone: '081277778888',
+    amount: 100000,
+    due_date: '2027-01-15',
+    reason: 'Belanja',
+  })
+  assert.equal(createdDebt.ok, true)
+  assert.equal(createdDebt.debt.status, 'active')
+  assert.equal(createdDebt.debt.remaining_amount, 100000)
+  assert.equal(createdDebt.debt.is_overdue, false)
+  const createdDebtId = createdDebt.debt.id
+
+  assert.equal(
+    debts.createDebtPayment(createdDebtId, { amount: 100001, metode: 'cash' })
+      .message,
+    'jumlah cicilan tidak valid',
+  )
+  assert.equal(
+    debts.createDebtPayment(createdDebtId, { amount: 1000.5, metode: 'qris' })
+      .message,
+    'jumlah cicilan QRIS harus bilangan bulat',
+  )
+
+  const partialCash = debts.createDebtPayment(createdDebtId, {
+    amount: 40000,
+    metode: 'cash',
+  })
+  assert.equal(partialCash.ok, true)
+  assert.equal(partialCash.payment.status, 'paid')
+  assert.equal(partialCash.debt.remaining_amount, 60000)
+  assert.equal(partialCash.debt.status, 'active')
+  assert.equal(partialCash.debt.paid_at, null)
+
+  const pendingQris = debts.createDebtPayment(createdDebtId, {
+    amount: 60000,
+    metode: 'qris',
+  })
+  assert.equal(pendingQris.ok, true)
+  assert.equal(pendingQris.payment.status, 'pending')
+  assert.equal(pendingQris.debt.remaining_amount, 60000)
+  assert.equal(pendingQris.debt.status, 'active')
+  assert.ok(pendingQris.payment.qr_string)
+  assert.ok(pendingQris.payment.qr_image_url?.startsWith('data:image/svg+xml'))
+  assert.ok(pendingQris.payment.expires_at)
+  assert.equal(
+    debts.createDebtPayment(createdDebtId, {
+      amount: 10000,
+      metode: 'qris',
+    }).message,
+    'pembayaran pending untuk utang ini sudah ada',
+  )
+
+  const syncedDebtQris = debts.syncDebtPayment(
+    createdDebtId,
+    pendingQris.payment.id,
+  )
+  assert.equal(syncedDebtQris.ok, true)
+  assert.equal(syncedDebtQris.payment.status, 'paid')
+  assert.equal(syncedDebtQris.payment.gateway_status, 'settlement')
+  assert.equal(syncedDebtQris.debt.remaining_amount, 0)
+  assert.equal(syncedDebtQris.debt.status, 'paid')
+  assert.equal(syncedDebtQris.debt.is_overdue, false)
+  assert.ok(syncedDebtQris.debt.paid_at)
+  assert.equal(
+    debts.syncDebtPayment(createdDebtId, pendingQris.payment.id).ok,
+    true,
+  )
+  assert.equal(
+    debts.cancelDebtPayment(createdDebtId, pendingQris.payment.id).message,
+    'pembayaran utang tidak dalam status pending',
+  )
+  assert.equal(
+    debts.createDebtPayment(createdDebtId, { amount: 1000, metode: 'cash' })
+      .message,
+    'utang sudah lunas',
+  )
+
+  const anotherDebt = debts.createDebt({
+    customer_name: 'Cancel Tester',
+    customer_phone: '081299998888',
+    amount: 50000,
+    due_date: '2027-01-20',
+  })
+  assert.equal(anotherDebt.ok, true)
+  const cancelPending = debts.createDebtPayment(anotherDebt.debt.id, {
+    amount: 50000,
+    metode: 'qris',
+  })
+  assert.equal(cancelPending.ok, true)
+  const cancelledDebtPayment = debts.cancelDebtPayment(
+    anotherDebt.debt.id,
+    cancelPending.payment.id,
+  )
+  assert.equal(cancelledDebtPayment.ok, true)
+  assert.equal(cancelledDebtPayment.payment.status, 'cancelled')
+  assert.equal(cancelledDebtPayment.payment.gateway_status, 'cancel')
+  assert.equal(cancelledDebtPayment.payment.reason, 'user_cancelled')
+  assert.equal(cancelledDebtPayment.debt.remaining_amount, 50000)
+  assert.equal(cancelledDebtPayment.debt.status, 'active')
+  assert.equal(
+    debts.cancelDebtPayment(anotherDebt.debt.id, cancelPending.payment.id).ok,
+    true,
+  )
+  assert.equal(
+    debts.syncDebtPayment('missing-debt', cancelPending.payment.id).message,
+    'utang tidak ditemukan',
+  )
+  assert.equal(
+    debts.syncDebtPayment(anotherDebt.debt.id, 'missing-payment').message,
+    'pembayaran utang tidak ditemukan',
+  )
+  assert.equal(
+    debts.createDebtPayment('missing-debt', { amount: 1000, metode: 'cash' })
+      .message,
+    'utang tidak ditemukan',
+  )
 
   console.log('self-check OK')
 } finally {

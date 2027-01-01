@@ -1,4 +1,5 @@
 import { getCatalogProductById } from '@/lib/catalog-store'
+import { buildMockQrImageUrl, buildMockQrString } from '@/lib/mock-qr'
 import type {
   DiscountType,
   OrderInput,
@@ -42,48 +43,6 @@ function cloneOrder(order: OrderRecord): OrderRecord {
 
 function clonePayment(payment: PaymentRecord): PaymentRecord {
   return { ...payment }
-}
-
-function buildQrString(paymentId: string, amount: number) {
-  return `00020101021226620014ID.CO.QRIS.WWW0215ID${paymentId.replace(/-/g, '').slice(0, 20)}5204581253033605802ID5914TOKO NUSANTARA6007JAKARTA6105101105406${String(Math.round(amount)).padStart(6, '0')}6304MOCK`
-}
-
-function buildQrImageUrl(seed: string) {
-  const size = 21
-  let hash = 2166136261
-  for (const character of seed) {
-    hash ^= character.charCodeAt(0)
-    hash = Math.imul(hash, 16777619)
-  }
-
-  const rects: string[] = []
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      let dark = false
-      if (x < 7 && y < 7) {
-        dark = isFinderModule(x, y)
-      } else if (x >= size - 7 && y < 7) {
-        dark = isFinderModule(x - (size - 7), y)
-      } else if (x < 7 && y >= size - 7) {
-        dark = isFinderModule(x, y - (size - 7))
-      } else {
-        hash = Math.imul(hash ^ (x * 73856093 + y * 19349663), 16777619)
-        dark = ((hash >>> 0) & 1) === 1
-      }
-      if (dark) {
-        rects.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`)
-      }
-    }
-  }
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><g fill="#111">${rects.join('')}</g></svg>`
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
-}
-
-function isFinderModule(x: number, y: number) {
-  const border = x === 0 || x === 6 || y === 0 || y === 6
-  const center = x >= 2 && x <= 4 && y >= 2 && y <= 4
-  return border || center
 }
 
 function seedItems(
@@ -252,11 +211,11 @@ const paymentSeeds: PaymentRecord[] = [
     gateway_provider: 'midtrans',
     gateway_transaction_id: 'mock-qris-63000',
     gateway_status: 'pending',
-    qr_string: buildQrString(
+    qr_string: buildMockQrString(
       'c1b2c3d4-0001-4000-8000-000000000001',
       63000,
     ),
-    qr_image_url: buildQrImageUrl('pending-qris-63000'),
+    qr_image_url: buildMockQrImageUrl('pending-qris-63000'),
     expires_at: pendingQrisExpiry,
     paid_at: null,
     created_at: '2026-12-30T06:30:00.000Z',
@@ -306,11 +265,11 @@ const paymentSeeds: PaymentRecord[] = [
     gateway_provider: 'midtrans',
     gateway_transaction_id: 'mock-qris-failed-36000',
     gateway_status: 'failure',
-    qr_string: buildQrString(
+    qr_string: buildMockQrString(
       'c1b2c3d4-0004-4000-8000-000000000004',
       36000,
     ),
-    qr_image_url: buildQrImageUrl('failed-qris-36000'),
+    qr_image_url: buildMockQrImageUrl('failed-qris-36000'),
     expires_at: '2026-12-30T09:05:00.000Z',
     paid_at: null,
     created_at: '2026-12-30T08:55:00.000Z',
@@ -343,11 +302,11 @@ const paymentSeeds: PaymentRecord[] = [
     gateway_provider: 'midtrans',
     gateway_transaction_id: 'mock-qris-paid-112100',
     gateway_status: 'settlement',
-    qr_string: buildQrString(
+    qr_string: buildMockQrString(
       'c1b2c3d4-0006-4000-8000-000000000006',
       112100,
     ),
-    qr_image_url: buildQrImageUrl('paid-qris-112100'),
+    qr_image_url: buildMockQrImageUrl('paid-qris-112100'),
     expires_at: '2026-12-29T08:30:00.000Z',
     paid_at: '2026-12-29T08:45:00.000Z',
     created_at: '2026-12-29T08:15:00.000Z',
@@ -738,8 +697,8 @@ export function createPayment(
       ? `mock-qris-${paymentId.slice(0, 8)}`
       : null,
     gateway_status: isQris ? 'pending' : null,
-    qr_string: isQris ? buildQrString(paymentId, order.total) : null,
-    qr_image_url: isQris ? buildQrImageUrl(paymentId) : null,
+    qr_string: isQris ? buildMockQrString(paymentId, order.total) : null,
+    qr_image_url: isQris ? buildMockQrImageUrl(paymentId) : null,
     expires_at: isQris
       ? new Date(Date.now() + 15 * 60 * 1000).toISOString()
       : null,
