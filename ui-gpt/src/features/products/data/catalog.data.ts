@@ -2,6 +2,7 @@ export {
   createCatalogProduct,
   deactivateCatalogProduct,
   deleteCatalogProductPermanent,
+  getCatalogProductById,
   getCatalogSummary,
   listCatalogCategories,
   listCatalogProducts,

@@ -1,10 +1,11 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Package, Pencil, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { useToast } from '@/hooks/use-toast'
 import { EmptyState } from '@/components/shared/empty-state'
 import { StatusBadge } from '@/components/shared/status-badge'
-import { listCatalogCategories, listCatalogProducts, getCatalogSummary, createCatalogProduct, updateCatalogProduct, deactivateCatalogProduct, deleteCatalogProductPermanent } from '@/features/products/data/catalog.data'
+import { listCatalogCategories, listCatalogProducts, getCatalogProductById, getCatalogSummary, createCatalogProduct, updateCatalogProduct, deactivateCatalogProduct, deleteCatalogProductPermanent } from '@/features/products/data/catalog.data'
 import { PageHeader } from '@/components/shared/page-header'
 import { ProductFormDialog } from '@/features/products/components/product-form-dialog'
 import { ProductDeleteDialog } from '@/features/products/components/product-delete-dialog'
@@ -19,8 +20,12 @@ function ProductImage({ url, name }: { url: string; name: string }) {
 
 export function ProductsPage() {
   const { toast } = useToast()
+  const location = useLocation()
+  const highlightId = (location.state as { highlightProductId?: string } | null)?.highlightProductId ?? null
+  const highlightProduct = highlightId ? getCatalogProductById(highlightId) : null
+  const [showHighlight, setShowHighlight] = useState(!!highlightProduct)
   const [version, setVersion] = useState(0)
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => highlightProduct?.barcode ?? '')
   const [categoryId, setCategoryId] = useState('')
   const [activeFilter, setActiveFilter] = useState('all')
   const [lowStock, setLowStock] = useState(false)
@@ -78,6 +83,7 @@ export function ProductsPage() {
 
   return <div className="grid gap-6">
     <PageHeader eyebrow="MANAJEMEN KATALOG" title="Produk" description="Kelola katalog dan pantau ketersediaan produk tokomu." action={<button className="inline-flex min-h-10 items-center justify-center gap-2 rounded-control border border-transparent bg-primary px-4 text-sm font-medium text-white transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" onClick={startCreate}><Plus size={16} /> Tambah produk</button>} />
+    {showHighlight && highlightProduct && <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground"><span>Produk dari notifikasi: <strong>{highlightProduct.name}</strong></span><button className="text-xs font-medium text-primary hover:underline" onClick={() => { setShowHighlight(false); setSearch('') }}>Hapus penanda</button></div>}
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{summaryCards.map((card) => { const tone = card.tone === 'green' ? 'bg-success/10 text-success' : card.tone === 'amber' ? 'bg-warning/10 text-warning' : card.tone === 'red' ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'; return <article className="flex min-h-[104px] items-center gap-4 rounded-card border border-border bg-card p-5" key={card.label}><span className={`grid size-10 shrink-0 place-items-center rounded-control ${tone}`}><Package size={17} /></span><div className="grid min-w-0"><span className="text-sm font-medium text-muted-foreground">{card.label}</span><strong className="text-2xl font-semibold leading-tight tabular-nums">{formatNumber(card.value)}</strong><small className="text-xs text-muted-foreground">{card.helper}</small></div></article> })}</div>
     <section className="min-w-0 overflow-hidden rounded-card border border-border bg-card">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-6">
@@ -90,7 +96,7 @@ export function ProductsPage() {
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-[1050px] border-collapse text-left">
        <thead className="bg-muted text-[13px] font-medium text-muted-foreground"><tr>{[['Produk', 'name'], ['Barcode', null], ['Kategori', null], ['Harga modal', null], ['Harga jual', 'harga_jual'], ['Stok', 'stok'], ['Dibuat', 'created_at'], ['Status', null], ['', null]].map(([label, sort]) => <th className="h-11 border-b border-border px-3 first:pl-6" key={label || 'actions'}>{sort ? <button className="inline-flex items-center gap-1 rounded font-medium hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary" onClick={() => changeSort(sort as ProductSortBy)}>{label} {sortIcon(sort as ProductSortBy)}</button> : label}</th>)}</tr></thead>
-        <tbody>{result.list.map((product) => { const stockTone = product.stok === 0 ? 'out' : product.stok <= product.stok_minimum ? 'low' : 'normal'; return <tr className="border-b border-border last:border-0 hover:bg-muted/40" key={product.id}>
+        <tbody>{result.list.map((product) => { const stockTone = product.stok === 0 ? 'out' : product.stok <= product.stok_minimum ? 'low' : 'normal'; return <tr className={`border-b border-border last:border-0 hover:bg-muted/40 ${showHighlight && highlightId === product.id ? 'bg-warning/10' : ''}`} key={product.id}>
            <td className="h-[72px] px-3 first:pl-6"><div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-control bg-muted text-muted-foreground"><ProductImage url={product.image_url} name={product.name} /></span><strong className="max-w-[200px] truncate text-sm font-medium">{product.name}</strong></div></td>
           <td className="px-3 text-[13px] text-muted-foreground">{product.barcode}</td><td className="px-3"><span className="rounded-full border border-border bg-muted px-2 py-1 text-xs text-muted-foreground">{product.category?.name ?? 'Tanpa kategori'}</span></td><td className="px-3 text-[13px] tabular-nums">{formatCurrency(product.harga_modal)}</td><td className="px-3 text-[13px] font-medium tabular-nums">{formatCurrency(product.harga_jual)}</td>
           <td className="px-3"><div className="flex items-baseline gap-1"><strong className={`text-sm font-medium tabular-nums ${stockTone === 'out' ? 'text-destructive' : stockTone === 'low' ? 'text-warning' : 'text-foreground'}`}>{formatNumber(product.stok)}</strong><span className="text-xs text-muted-foreground">{product.satuan}</span></div></td>

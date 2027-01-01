@@ -7,8 +7,8 @@ export const dashboardMock: DashboardSummary = {
     total_transactions: 186,
     total_products_sold: 742,
     net_profit: 4_820_000,
-    outstanding_debt_total: 1_275_000,
-    outstanding_debt_count: 8,
+    outstanding_debt_total: 385_000,
+    outstanding_debt_count: 3,
   },
   sales_chart: [
     { date: '2027-01-01', total: 1_240_000 }, { date: '2027-01-02', total: 1_580_000 },
@@ -18,24 +18,24 @@ export const dashboardMock: DashboardSummary = {
     { date: '2027-01-09', total: 1_730_000 }, { date: '2027-01-10', total: 2_320_000 },
   ],
   best_sellers: [
-    { product_id: 'prd-001', product_name: 'Beras Premium 5 kg', category_name: 'Sembako', image_url: '', quantity_sold: 128 },
-    { product_id: 'prd-002', product_name: 'Minyak Goreng 2 L', category_name: 'Sembako', image_url: '', quantity_sold: 96 },
-    { product_id: 'prd-003', product_name: 'Gula Pasir 1 kg', category_name: 'Sembako', image_url: '', quantity_sold: 84 },
-    { product_id: 'prd-004', product_name: 'Kopi Kapal Api 165 g', category_name: 'Minuman', image_url: '', quantity_sold: 71 },
-    { product_id: 'prd-005', product_name: 'Mi Instan Goreng', category_name: 'Makanan', image_url: '', quantity_sold: 63 },
+    { product_id: 'a1b2c3d4-0001-4000-8000-000000000001', product_name: 'Beras Premium 5kg', category_name: 'Sembako', image_url: '', quantity_sold: 128 },
+    { product_id: 'a1b2c3d4-0004-4000-8000-000000000004', product_name: 'Minyak Goreng 2L', category_name: 'Sembako', image_url: '', quantity_sold: 96 },
+    { product_id: 'a1b2c3d4-0005-4000-8000-000000000005', product_name: 'Gula Pasir 1kg', category_name: 'Sembako', image_url: '', quantity_sold: 84 },
+    { product_id: 'a1b2c3d4-0003-4000-8000-000000000003', product_name: 'Kopi Bubuk 200g', category_name: 'Minuman', image_url: '', quantity_sold: 71 },
+    { product_id: 'a1b2c3d4-0002-4000-8000-000000000002', product_name: 'Indomie Goreng', category_name: 'Makanan Instan', image_url: '', quantity_sold: 63 },
   ],
   low_stock_products: [
-    { product_id: 'prd-006', name: 'Susu UHT Cokelat 1 L', stok: 3, stok_minimum: 10, satuan: 'pcs' },
-    { product_id: 'prd-007', name: 'Teh Celup 25 kantong', stok: 4, stok_minimum: 12, satuan: 'kotak' },
-    { product_id: 'prd-008', name: 'Tepung Terigu 1 kg', stok: 5, stok_minimum: 10, satuan: 'pcs' },
+    { product_id: 'a1b2c3d4-0001-4000-8000-000000000001', name: 'Beras Premium 5kg', stok: 4, stok_minimum: 10, satuan: 'pcs' },
+    { product_id: 'a1b2c3d4-0003-4000-8000-000000000003', name: 'Kopi Bubuk 200g', stok: 5, stok_minimum: 8, satuan: 'pcs' },
+    { product_id: 'a1b2c3d4-0009-4000-8000-000000000009', name: 'Sabun Mandi 85g', stok: 6, stok_minimum: 10, satuan: 'pcs' },
   ],
 }
 
 export const recentOrdersMock: RecentOrder[] = [
-  { id: 'ORD-2027-0010', customer_name: 'Pelanggan Umum', created_at: '2027-01-10T14:22:00Z', total: 286_000, status: 'paid' },
-  { id: 'ORD-2027-0009', customer_name: 'Rina Amelia', created_at: '2027-01-10T13:48:00Z', total: 174_500, status: 'paid' },
-  { id: 'ORD-2027-0008', customer_name: 'Pelanggan Umum', created_at: '2027-01-10T12:35:00Z', total: 92_000, status: 'pending_payment' },
-  { id: 'ORD-2027-0007', customer_name: 'Budi Santoso', created_at: '2027-01-09T11:16:00Z', total: 345_000, status: 'paid' },
+  { id: 'f1b2c3d4-0005-4000-8000-000000000005', customer_name: 'Rina Lestari', created_at: '2027-01-10T14:22:00Z', total: 36_000, status: 'draft' },
+  { id: 'f1b2c3d4-0004-4000-8000-000000000004', customer_name: 'Andi Wijaya', created_at: '2027-01-10T13:48:00Z', total: 63_000, status: 'pending_payment' },
+  { id: 'f1b2c3d4-0003-4000-8000-000000000003', customer_name: 'Ibu Sari', created_at: '2027-01-10T12:35:00Z', total: 88_000, status: 'pending_payment' },
+  { id: 'f1b2c3d4-0002-4000-8000-000000000002', customer_name: 'Siti Aminah', created_at: '2027-01-09T11:16:00Z', total: 112_100, status: 'paid' },
 ]
 
 function defaultPeriod() {
