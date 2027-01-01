@@ -46,6 +46,11 @@ export function formatOrderReference(id: string) {
   return `#${compact.slice(0, 4)}-${compact.slice(-4)}`
 }
 
+export function formatPaymentReference(id: string) {
+  const compact = id.replace(/-/g, '').toUpperCase()
+  return `#${compact.slice(0, 4)}-${compact.slice(-4)}`
+}
+
 export function formatPaymentReason(reason: string) {
   const labels: Record<string, string> = {
     user_cancelled: 'Dibatalkan pengguna',

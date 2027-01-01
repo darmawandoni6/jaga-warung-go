@@ -9,7 +9,7 @@ import {
   formatPaymentReason,
   getPaymentMethodLabel,
   getPaymentStatusMeta,
-} from '@/features/orders/lib/status'
+} from '@/lib/order-status'
 import { formatDateTime } from '@/lib/format'
 import type { PaymentRecord } from '@/types/order.types'
 

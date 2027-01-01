@@ -368,6 +368,46 @@ try {
   assert.equal(seedPaidPayment.status, 'paid')
   assert.equal(seedPaidPayment.paid_at, '2026-12-28T05:12:00.000Z')
 
+  const paymentPage = orders.listPayments({ page: 1, per_page: 2 })
+  assert.equal(paymentPage.total, 6)
+  assert.equal(paymentPage.total_page, 3)
+  assert.equal(paymentPage.list.length, 2)
+  assert.equal(
+    paymentPage.list[0].id,
+    'c1b2c3d4-0004-4000-8000-000000000004',
+  )
+  assert.equal(
+    orders.listPayments({ status: 'pending', page: 1, per_page: 10 }).total,
+    2,
+  )
+  assert.equal(
+    orders.listPayments({ status: 'expired', page: 1, per_page: 10 }).total,
+    0,
+  )
+  assert.equal(
+    orders.listPayments({ metode: 'cash', page: 1, per_page: 10 }).total,
+    3,
+  )
+  assert.equal(
+    orders.listPayments({ metode: 'qris', page: 1, per_page: 10 }).total,
+    3,
+  )
+  const paymentsByOrder = orders.listPayments({
+    order_id: 'f1b2c3d4-0004-4000-8000-000000000004',
+    page: 1,
+    per_page: 10,
+  })
+  assert.equal(paymentsByOrder.total, 1)
+  assert.equal(
+    paymentsByOrder.list[0].id,
+    'c1b2c3d4-0001-4000-8000-000000000001',
+  )
+  assert.equal(
+    orders.getPayment('c1b2c3d4-0001-4000-8000-000000000001')?.status,
+    'pending',
+  )
+  assert.equal(orders.getPayment('missing-payment'), null)
+
   const productA = 'a1b2c3d4-0001-4000-8000-000000000001'
   const productB = 'a1b2c3d4-0002-4000-8000-000000000002'
   const stockBeforeOrders = catalog.getCatalogProductById(productA).stok
@@ -546,6 +586,30 @@ try {
   assert.equal(
     orders.cancelPayment(secondQris.payment.id).message,
     'payment tidak dalam status pending',
+  )
+
+  const createdOrderPayments = orders.listPayments({
+    order_id: draftOrder.id,
+    page: 1,
+    per_page: 10,
+  })
+  assert.equal(createdOrderPayments.total, 2)
+  assert.equal(createdOrderPayments.list[0].id, cashPayment.payment.id)
+  assert.equal(createdOrderPayments.list[0].status, 'paid')
+  assert.equal(createdOrderPayments.list[1].id, qrisPayment.payment.id)
+  assert.equal(createdOrderPayments.list[1].status, 'cancelled')
+  const syncedQrisPage = orders.listPayments({
+    metode: 'qris',
+    status: 'paid',
+    order_id: secondDraft.order.id,
+    page: 1,
+    per_page: 10,
+  })
+  assert.equal(syncedQrisPage.total, 1)
+  assert.equal(syncedQrisPage.list[0].id, secondQris.payment.id)
+  assert.equal(
+    orders.getPayment(secondQris.payment.id)?.gateway_status,
+    'settlement',
   )
 
   assert.equal(

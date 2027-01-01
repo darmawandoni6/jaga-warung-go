@@ -99,6 +99,22 @@ export interface PaymentListResponse {
   total: number
 }
 
+export interface PaymentListQuery {
+  status?: PaymentStatus
+  metode?: PaymentMethod
+  order_id?: string
+  page: number
+  per_page: number
+}
+
+export interface PaymentPagedListResponse {
+  list: PaymentRecord[]
+  total: number
+  page: number
+  per_page: number
+  total_page: number
+}
+
 export type PaymentMutationResult =
   | { ok: true; payment: PaymentRecord; order: OrderRecord }
   | { ok: false; message: string; field?: 'metode' }

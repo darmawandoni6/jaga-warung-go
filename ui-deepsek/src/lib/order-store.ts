@@ -10,8 +10,10 @@ import type {
   OrderMutationResult,
   OrderRecord,
   PaymentInput,
+  PaymentListQuery,
   PaymentListResponse,
   PaymentMutationResult,
+  PaymentPagedListResponse,
   PaymentRecord,
 } from '@/types/order.types'
 
@@ -569,6 +571,27 @@ export function listOrders(query: OrderListQuery): OrderListResponse {
 export function getOrder(id: string): OrderRecord | null {
   const order = orders.find((item) => item.id === id)
   return order ? cloneOrder(order) : null
+}
+
+export function getPayment(id: string): PaymentRecord | null {
+  const payment = payments.find((item) => item.id === id)
+  return payment ? clonePayment(payment) : null
+}
+
+export function listPayments(query: PaymentListQuery): PaymentPagedListResponse {
+  const orderId = query.order_id?.trim().toLowerCase() ?? ''
+  const filtered = payments
+    .filter((payment) => {
+      const order = orders.find((item) => item.id === payment.order_id)
+      if (!order || order.user_phone !== DEMO_USER_PHONE) return false
+      if (query.status && payment.status !== query.status) return false
+      if (query.metode && payment.metode !== query.metode) return false
+      if (orderId && payment.order_id.toLowerCase() !== orderId) return false
+      return true
+    })
+    .sort((left, right) => right.created_at.localeCompare(left.created_at))
+    .map(clonePayment)
+  return paginate(filtered, query.page, query.per_page)
 }
 
 export function getOrderPayments(orderId: string): PaymentListResponse {

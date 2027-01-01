@@ -1,16 +1,17 @@
 import { CheckCircle2, Loader2, RefreshCw, XCircle } from 'lucide-react'
 import { CurrencyDisplay } from '@/components/shared/currency-display/currency-display'
+import { PaymentQr } from '@/components/shared/payment-qr/payment-qr'
 import { StatusBadge } from '@/components/shared/status-badge/status-badge'
 import { Button } from '@/components/ui/button'
-import { PaymentQr } from '@/features/orders/components/payment-qr'
 import {
   formatPaymentReason,
   getPaymentMethodLabel,
   getPaymentStatusMeta,
-} from '@/features/orders/lib/status'
+} from '@/lib/order-status'
 import { formatDateTime } from '@/lib/format'
-import type { PaymentAction } from '@/features/orders/types/order-ui.types'
 import type { PaymentRecord } from '@/types/order.types'
+
+export type PaymentAction = 'complete' | 'sync' | 'cancel'
 
 interface PaymentActionPanelProps {
   payment: PaymentRecord

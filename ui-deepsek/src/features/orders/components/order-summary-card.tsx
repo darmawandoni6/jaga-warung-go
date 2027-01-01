@@ -5,7 +5,7 @@ import {
   formatOrderReference,
   getDiscountTypeLabel,
   getOrderStatusMeta,
-} from '@/features/orders/lib/status'
+} from '@/lib/order-status'
 import { formatCurrency, formatDateTime, formatNumber } from '@/lib/format'
 import type { OrderRecord } from '@/types/order.types'
 

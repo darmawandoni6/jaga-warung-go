@@ -6,18 +6,20 @@ import { FormField } from '@/components/shared/form-field/form-field'
 import { Button } from '@/components/ui/button'
 import { Dialog } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { PaymentActionPanel } from '@/features/orders/components/payment-action-panel'
+import {
+  PaymentActionPanel,
+  type PaymentAction,
+} from '@/components/shared/payment-action-panel/payment-action-panel'
 import {
   createCheckoutFormSchema,
   type CheckoutFormValues,
 } from '@/features/orders/schemas/checkout-form.schema'
+import type {
+  CartItem,
+  CheckoutSubmitResult,
+} from '@/features/orders/types/order-ui.types'
 import { cn } from '@/lib/cn'
 import { formatCurrency } from '@/lib/format'
-import type {
-  CheckoutSubmitResult,
-  PaymentAction,
-  CartItem,
-} from '@/features/orders/types/order-ui.types'
 import type { PaymentRecord } from '@/types/order.types'
 
 interface CheckoutDialogProps {

@@ -6,7 +6,7 @@ import { buttonVariants } from '@/components/ui/button'
 import {
   formatOrderReference,
   getOrderStatusMeta,
-} from '@/features/orders/lib/status'
+} from '@/lib/order-status'
 import { formatDateTime, formatNumber } from '@/lib/format'
 import type { OrderRecord } from '@/types/order.types'
 

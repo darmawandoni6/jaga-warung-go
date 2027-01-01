@@ -10,6 +10,8 @@ import { InventoryPage } from '@/features/inventory/pages/inventory-page'
 import { OrderDetailPage } from '@/features/orders/pages/order-detail-page'
 import { OrdersPage } from '@/features/orders/pages/orders-page'
 import { PosPage } from '@/features/orders/pages/pos-page'
+import { PaymentDetailPage } from '@/features/payments/pages/payment-detail-page'
+import { PaymentsPage } from '@/features/payments/pages/payments-page'
 import { ProductsPage } from '@/features/products/pages/products-page'
 
 export function AppRouter() {
@@ -24,24 +26,8 @@ export function AppRouter() {
         <Route path="/orders/new" element={<PosPage />} />
         <Route path="/orders" element={<OrdersPage />} />
         <Route path="/orders/:id" element={<OrderDetailPage />} />
-        <Route
-          path="/payments"
-          element={
-            <ModulePlaceholderPage
-              title="Payments"
-              description="Daftar pembayaran order secara global."
-            />
-          }
-        />
-        <Route
-          path="/payments/:id"
-          element={
-            <ModulePlaceholderPage
-              title="Payment Detail"
-              description="Detail pembayaran order dan aksi yang tersedia."
-            />
-          }
-        />
+        <Route path="/payments" element={<PaymentsPage />} />
+        <Route path="/payments/:id" element={<PaymentDetailPage />} />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
         <Route path="/inventory" element={<InventoryPage />} />

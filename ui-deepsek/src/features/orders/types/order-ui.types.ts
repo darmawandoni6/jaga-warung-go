@@ -28,5 +28,3 @@ export interface PosDiscountState {
 export type CheckoutSubmitResult =
   | { ok: true }
   | { ok: false; message: string }
-
-export type PaymentAction = 'complete' | 'sync' | 'cancel'

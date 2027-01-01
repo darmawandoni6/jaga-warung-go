@@ -6,14 +6,16 @@ import { ErrorState } from '@/components/shared/error-state/error-state'
 import { PageHeader } from '@/components/shared/page-header/page-header'
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import {
+  PaymentActionPanel,
+  type PaymentAction,
+} from '@/components/shared/payment-action-panel/payment-action-panel'
 import { OrderItemsCard } from '@/features/orders/components/order-items-card'
 import { OrdersSkeleton } from '@/features/orders/components/orders-skeleton'
 import { OrderPaymentHistory } from '@/features/orders/components/order-payment-history'
 import { OrderSummaryCard } from '@/features/orders/components/order-summary-card'
-import { PaymentActionPanel } from '@/features/orders/components/payment-action-panel'
 import { useOrderDetailPage } from '@/features/orders/hooks/use-order-detail-page'
-import { formatOrderReference } from '@/features/orders/lib/status'
-import type { PaymentAction } from '@/features/orders/types/order-ui.types'
+import { formatOrderReference } from '@/lib/order-status'
 import { useToast } from '@/hooks/use-toast'
 
 export function OrderDetailPage() {

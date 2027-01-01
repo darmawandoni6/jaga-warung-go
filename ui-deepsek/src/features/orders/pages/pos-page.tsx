@@ -13,23 +13,21 @@ import { OrdersSkeleton } from '@/features/orders/components/orders-skeleton'
 import { PosCartPanel } from '@/features/orders/components/pos-cart-panel'
 import { PosProductGrid } from '@/features/orders/components/pos-product-grid'
 import { usePosPage } from '@/features/orders/hooks/use-pos-page'
-import { formatOrderReference } from '@/features/orders/lib/status'
-import type {
-  CheckoutFormValues,
-} from '@/features/orders/schemas/checkout-form.schema'
+import type { CheckoutFormValues } from '@/features/orders/schemas/checkout-form.schema'
 import type {
   CartItem,
   CheckoutSubmitResult,
-  PaymentAction,
 } from '@/features/orders/types/order-ui.types'
 import { useToast } from '@/hooks/use-toast'
 import { formatCurrency } from '@/lib/format'
+import { formatOrderReference } from '@/lib/order-status'
 import { calculateDiscountAmount } from '@/lib/order-store'
 import type {
   DiscountType,
   OrderInput,
   PaymentRecord,
 } from '@/types/order.types'
+import type { PaymentAction } from '@/components/shared/payment-action-panel/payment-action-panel'
 import type { ProductRecord } from '@/types/catalog.types'
 
 export function PosPage() {
