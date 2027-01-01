@@ -1,0 +1,36 @@
+meta {
+  name: Update Me
+  type: http
+  seq: 2
+}
+
+put {
+  url: {{base_url}}/api/v1/users/me
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "name": "Pemilik Warung",
+    "store_name": "Warung Jaga",
+    "store_address": "Jl. Contoh No. 1",
+    "store_phone": "081234567890",
+    "store_logo": ""
+  }
+}
+
+tests {
+  test('update me success', () => {
+    expect(res.status).to.equal(200);
+    expect(res.body.success).to.equal(true);
+  });
+}

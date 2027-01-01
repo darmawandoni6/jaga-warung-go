@@ -15,6 +15,15 @@ import (
 type Module struct {
 	AuthHandler *handler.AuthHandler
 	session     *service.SessionService
+	hasher      service.PasswordHasher
+}
+
+func (m *Module) SessionManager() *service.SessionService {
+	return m.session
+}
+
+func (m *Module) PasswordHasher() service.PasswordHasher {
+	return m.hasher
 }
 
 func NewModule(db *gorm.DB, session config.SessionConfig, userProvider provider.UserProvider) *Module {
@@ -38,6 +47,7 @@ func NewModule(db *gorm.DB, session config.SessionConfig, userProvider provider.
 	return &Module{
 		AuthHandler: authHandler,
 		session:     sessionService,
+		hasher:      hasher,
 	}
 }
 

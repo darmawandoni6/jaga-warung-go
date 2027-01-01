@@ -121,6 +121,7 @@ type SessionRepository interface {
 	GetSessionByID(ctx context.Context, id uuid.UUID) (*Session, error)
 	GetSessionByPhone(ctx context.Context, phone string) (*Session, error)
 	DeleteSession(ctx context.Context, id uuid.UUID) error
+	RevokeSessionsByPhone(ctx context.Context, phone string) error
 	RotateRefreshToken(ctx context.Context, id uuid.UUID, oldHash, newHash string, expiresAt time.Time) error
 	IsRefreshTokenUsed(ctx context.Context, tokenHash string) (bool, error)
 }

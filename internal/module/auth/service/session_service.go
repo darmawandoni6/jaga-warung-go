@@ -83,6 +83,37 @@ func (s *SessionService) Login(ctx context.Context, phone, password string) (*lo
 	return tokenResponse(generatedToken), nil
 }
 
+// RotateSession revokes semua session aktif user lalu membuat session + token baru.
+func (s *SessionService) RotateSession(ctx context.Context, phone string) (*login.LoginResponse, error) {
+	if err := s.repository.RevokeSessionsByPhone(ctx, phone); err != nil {
+		return nil, err
+	}
+
+	sessionID, err := uuid.NewV7()
+	if err != nil {
+		return nil, err
+	}
+	generatedToken, err := s.jwt.Generate(domain.TokenInput{
+		Phone:     phone,
+		SessionID: sessionID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	session := &domain.Session{
+		ID:               sessionID,
+		Phone:            phone,
+		RefreshTokenHash: hashToken(generatedToken.RefreshToken),
+		ExpiresAt:        generatedToken.RefreshTokenExpiredAt,
+	}
+	if err := s.repository.CreateSession(ctx, session); err != nil {
+		return nil, err
+	}
+
+	return tokenResponse(generatedToken), nil
+}
+
 func (s *SessionService) Refresh(ctx context.Context, refreshToken string) (*login.LoginResponse, error) {
 	claims, err := s.jwt.VerifyRefresh(refreshToken)
 	if err != nil {

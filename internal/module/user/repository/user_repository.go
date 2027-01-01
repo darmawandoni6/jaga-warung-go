@@ -28,3 +28,24 @@ func (r *user_repository) GetUserByPhone(ctx context.Context, phone string) (*do
 	}
 	return &user, nil
 }
+
+func (r *user_repository) UpdateUser(ctx context.Context, user *domain.UserModel) error {
+	res := r.db.WithContext(ctx).
+		Model(&domain.UserModel{}).
+		Where("phone = ?", user.Phone).
+		Updates(map[string]any{
+			"name":          user.Name,
+			"store_name":    user.StoreName,
+			"store_address": user.StoreAddress,
+			"store_phone":   user.StorePhone,
+			"store_logo":    user.StoreLogo,
+			"password_hash": user.PasswordHash,
+		})
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return domain.ErrUserNotFound
+	}
+	return nil
+}

@@ -26,6 +26,11 @@ func (r *fakeSessionRepository) DeleteSession(context.Context, uuid.UUID) error 
 	return nil
 }
 
+func (r *fakeSessionRepository) RevokeSessionsByPhone(context.Context, string) error {
+	r.revoked = true
+	return nil
+}
+
 func (r *fakeSessionRepository) RotateRefreshToken(_ context.Context, id uuid.UUID, oldHash, newHash string, expiresAt time.Time) error {
 	if r.session == nil || r.revoked || r.session.ID != id || r.session.RefreshTokenHash != oldHash || !r.session.ExpiresAt.After(time.Now()) {
 		return domain.ErrRefreshTokenInvalid

@@ -48,6 +48,14 @@ func (s *SessionRepository) DeleteSession(ctx context.Context, id uuid.UUID) err
 	return nil
 }
 
+func (s *SessionRepository) RevokeSessionsByPhone(ctx context.Context, phone string) error {
+	now := time.Now()
+	return s.db.WithContext(ctx).
+		Model(&domain.SessionModel{}).
+		Where("phone = ? AND revoked_at IS NULL", phone).
+		Update("revoked_at", &now).Error
+}
+
 func (s *SessionRepository) RotateRefreshToken(ctx context.Context, id uuid.UUID, oldHash, newHash string, expiresAt time.Time) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		res := tx.Model(&domain.SessionModel{}).

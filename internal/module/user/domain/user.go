@@ -23,9 +23,11 @@ func (UserModel) TableName() string {
 }
 
 var (
-	ErrUserNotFound = apperr.New(apperr.CodeNotFound, "pengguna tidak ditemukan")
+	ErrUserNotFound       = apperr.New(apperr.CodeNotFound, "pengguna tidak ditemukan")
+	ErrInvalidOldPassword = apperr.New(apperr.CodeInvalidInput, "password lama salah")
 )
 
 type UserRepository interface {
 	GetUserByPhone(ctx context.Context, phone string) (*UserModel, error)
+	UpdateUser(ctx context.Context, user *UserModel) error
 }
