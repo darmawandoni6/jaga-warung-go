@@ -378,8 +378,8 @@ export function listCatalogProducts(
 
   const total = filtered.length
   const perPage = Math.min(Math.max(query.per_page, 1), 100)
-  const page = Math.max(query.page, 1)
   const totalPage = total === 0 ? 0 : Math.ceil(total / perPage)
+  const page = totalPage === 0 ? 1 : Math.min(Math.max(query.page, 1), totalPage)
   const start = (page - 1) * perPage
 
   return {

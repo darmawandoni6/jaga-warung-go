@@ -1,0 +1,9 @@
+{
+  "plugins": [
+    "@trivago/prettier-plugin-sort-imports",
+    "prettier-plugin-tailwindcss"
+  ],
+  "tailwindStylesheet": "./src/styles/globals.css",
+  "semi": false,
+  "singleQuote": true
+}
