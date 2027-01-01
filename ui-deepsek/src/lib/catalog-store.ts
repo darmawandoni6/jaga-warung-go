@@ -268,6 +268,21 @@ function findProductIndex(id: string) {
   return products.findIndex((product) => product.id === id)
 }
 
+export function getCatalogProductById(id: string): ProductRecord | null {
+  const product = products.find((item) => item.id === id)
+  return product ? toProductResponse(product) : null
+}
+
+export function updateCatalogProductStock(id: string, stok: number): boolean {
+  if (!Number.isInteger(stok) || stok < 0) return false
+  const index = findProductIndex(id)
+  if (index < 0) return false
+  products = products.map((product, productIndex) =>
+    productIndex === index ? { ...product, stok } : product,
+  )
+  return true
+}
+
 function findCategoryIndex(id: string) {
   return categories.findIndex((category) => category.id === id)
 }

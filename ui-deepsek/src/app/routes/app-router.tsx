@@ -5,6 +5,8 @@ import { NotFoundPage } from '@/app/routes/not-found-page'
 import { LoginPage } from '@/features/auth/pages/login-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
+import { InventoryAdjustmentsPage } from '@/features/inventory/pages/inventory-adjustments-page'
+import { InventoryPage } from '@/features/inventory/pages/inventory-page'
 import { ProductsPage } from '@/features/products/pages/products-page'
 
 export function AppRouter() {
@@ -63,23 +65,10 @@ export function AppRouter() {
         />
         <Route path="/products" element={<ProductsPage />} />
         <Route path="/categories" element={<CategoriesPage />} />
-        <Route
-          path="/inventory"
-          element={
-            <ModulePlaceholderPage
-              title="Inventory"
-              description="Ringkasan stok produk."
-            />
-          }
-        />
+        <Route path="/inventory" element={<InventoryPage />} />
         <Route
           path="/inventory/adjustments"
-          element={
-            <ModulePlaceholderPage
-              title="Stock Adjustments"
-              description="Buat penyesuaian stok dan lihat riwayatnya."
-            />
-          }
+          element={<InventoryAdjustmentsPage />}
         />
         <Route
           path="/debts"
