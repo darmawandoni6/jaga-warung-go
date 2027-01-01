@@ -15,6 +15,8 @@ import { InventoryPage } from '@/features/inventory/pages/inventory-page'
 import { AdjustmentsPage } from '@/features/inventory/pages/adjustments-page'
 import { DebtsPage } from '@/features/debts/pages/debts-page'
 import { DebtDetailPage } from '@/features/debts/pages/debt-detail-page'
+import { ProfilePage } from '@/features/profile/pages/profile-page'
+import { StoreSettingsPage } from '@/features/profile/pages/store-settings-page'
 
 function PlaceholderPage({ path, notFound = false }: { path: string; notFound?: boolean }) {
   const label = path === '/orders/new' ? 'POS / Kasir' : path === '/orders' ? 'Orders' : path === '/payments' ? 'Payments' : path === '/inventory' ? 'Inventory' : path === '/products' ? 'Produk' : path === '/categories' ? 'Kategori' : path === '/debts' ? 'Kasbon' : path === '/profile' ? 'Profil Saya' : path === '/settings' ? 'Pengaturan Toko' : path === '/reports' ? 'Laporan' : 'Halaman tidak ditemukan'
@@ -43,8 +45,8 @@ export function AppRoutes() {
     <Route path="/inventory/adjustments" element={<AppLayout><AdjustmentsPage /></AppLayout>} />
     <Route path="/debts" element={<AppLayout><DebtsPage /></AppLayout>} />
     <Route path="/debts/:id" element={<AppLayout><DebtDetailPage /></AppLayout>} />
-    <Route path="/profile" element={routeElement('/profile')} />
-    <Route path="/settings" element={routeElement('/settings')} />
+    <Route path="/profile" element={<AppLayout><ProfilePage /></AppLayout>} />
+    <Route path="/settings" element={<AppLayout><StoreSettingsPage /></AppLayout>} />
     <Route path="/reports" element={routeElement('/reports')} />
     <Route path="*" element={<AppLayout><PlaceholderPage path={location.pathname} notFound /></AppLayout>} />
   </Routes>
