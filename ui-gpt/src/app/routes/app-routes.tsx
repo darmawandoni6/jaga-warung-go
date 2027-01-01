@@ -9,6 +9,8 @@ import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { PosPage } from '@/features/orders/pages/pos-page'
 import { OrdersPage } from '@/features/orders/pages/orders-page'
 import { OrderDetailPage } from '@/features/orders/pages/order-detail-page'
+import { PaymentsPage } from '@/features/payments/pages/payments-page'
+import { PaymentDetailPage } from '@/features/payments/pages/payment-detail-page'
 
 function PlaceholderPage({ path, notFound = false }: { path: string; notFound?: boolean }) {
   const label = path === '/orders/new' ? 'POS / Kasir' : path === '/orders' ? 'Orders' : path === '/payments' ? 'Payments' : path === '/inventory' ? 'Inventory' : path === '/products' ? 'Produk' : path === '/categories' ? 'Kategori' : path === '/debts' ? 'Kasbon' : path === '/profile' ? 'Profil Saya' : path === '/settings' ? 'Pengaturan Toko' : path === '/reports' ? 'Laporan' : 'Halaman tidak ditemukan'
@@ -29,8 +31,8 @@ export function AppRoutes() {
     <Route path="/orders/new" element={<AppLayout workspace><PosPage /></AppLayout>} />
     <Route path="/orders" element={<AppLayout><OrdersPage /></AppLayout>} />
     <Route path="/orders/:id" element={<AppLayout><OrderDetailPage /></AppLayout>} />
-    <Route path="/payments" element={routeElement('/payments')} />
-    <Route path="/payments/:id" element={routeElement('/payments')} />
+    <Route path="/payments" element={<AppLayout><PaymentsPage /></AppLayout>} />
+    <Route path="/payments/:id" element={<AppLayout><PaymentDetailPage /></AppLayout>} />
     <Route path="/products" element={<AppLayout><ProductsPage /></AppLayout>} />
     <Route path="/categories" element={<AppLayout><CategoriesPage /></AppLayout>} />
     <Route path="/inventory" element={routeElement('/inventory')} />
