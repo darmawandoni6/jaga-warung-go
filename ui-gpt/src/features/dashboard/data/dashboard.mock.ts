@@ -1,7 +1,7 @@
 import type { DashboardSummary, RecentOrder } from '@/features/dashboard/types/dashboard.types'
 
 export const dashboardMock: DashboardSummary = {
-  period: { from: '2026-12-01', to: '2026-12-31' },
+  period: { from: '2027-01-01', to: '2027-01-01' },
   summary: {
     total_sales: 28_450_000,
     total_transactions: 186,
@@ -11,14 +11,11 @@ export const dashboardMock: DashboardSummary = {
     outstanding_debt_count: 8,
   },
   sales_chart: [
-    { date: '2026-12-01', total: 740_000 }, { date: '2026-12-03', total: 925_000 },
-    { date: '2026-12-05', total: 680_000 }, { date: '2026-12-07', total: 1_120_000 },
-    { date: '2026-12-09', total: 870_000 }, { date: '2026-12-11', total: 1_340_000 },
-    { date: '2026-12-13', total: 1_080_000 }, { date: '2026-12-15', total: 1_520_000 },
-    { date: '2026-12-17', total: 1_110_000 }, { date: '2026-12-19', total: 1_680_000 },
-    { date: '2026-12-21', total: 1_350_000 }, { date: '2026-12-23', total: 1_890_000 },
-    { date: '2026-12-25', total: 1_460_000 }, { date: '2026-12-27', total: 2_140_000 },
-    { date: '2026-12-29', total: 1_780_000 }, { date: '2026-12-31', total: 2_320_000 },
+    { date: '2027-01-01', total: 1_240_000 }, { date: '2027-01-02', total: 1_580_000 },
+    { date: '2027-01-03', total: 1_120_000 }, { date: '2027-01-04', total: 1_870_000 },
+    { date: '2027-01-05', total: 1_460_000 }, { date: '2027-01-06', total: 1_920_000 },
+    { date: '2027-01-07', total: 1_680_000 }, { date: '2027-01-08', total: 2_140_000 },
+    { date: '2027-01-09', total: 1_730_000 }, { date: '2027-01-10', total: 2_320_000 },
   ],
   best_sellers: [
     { product_id: 'prd-001', product_name: 'Beras Premium 5 kg', category_name: 'Sembako', image_url: '', quantity_sold: 128 },
@@ -35,8 +32,39 @@ export const dashboardMock: DashboardSummary = {
 }
 
 export const recentOrdersMock: RecentOrder[] = [
-  { id: 'ORD-2026-0186', customer_name: 'Pelanggan Umum', created_at: '2026-12-31T14:22:00Z', total: 286_000, status: 'paid' },
-  { id: 'ORD-2026-0185', customer_name: 'Rina Amelia', created_at: '2026-12-31T13:48:00Z', total: 174_500, status: 'paid' },
-  { id: 'ORD-2026-0184', customer_name: 'Pelanggan Umum', created_at: '2026-12-31T12:35:00Z', total: 92_000, status: 'pending_payment' },
-  { id: 'ORD-2026-0183', customer_name: 'Budi Santoso', created_at: '2026-12-31T11:16:00Z', total: 345_000, status: 'paid' },
+  { id: 'ORD-2027-0010', customer_name: 'Pelanggan Umum', created_at: '2027-01-10T14:22:00Z', total: 286_000, status: 'paid' },
+  { id: 'ORD-2027-0009', customer_name: 'Rina Amelia', created_at: '2027-01-10T13:48:00Z', total: 174_500, status: 'paid' },
+  { id: 'ORD-2027-0008', customer_name: 'Pelanggan Umum', created_at: '2027-01-10T12:35:00Z', total: 92_000, status: 'pending_payment' },
+  { id: 'ORD-2027-0007', customer_name: 'Budi Santoso', created_at: '2027-01-09T11:16:00Z', total: 345_000, status: 'paid' },
 ]
+
+function defaultPeriod() {
+  const today = new Date()
+  const from = new Date(today.getFullYear(), today.getMonth(), 1)
+  const toInput = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  return { from: toInput(from), to: toInput(today) }
+}
+
+const currentPeriod = defaultPeriod()
+dashboardMock.period = currentPeriod
+dashboardMock.sales_chart = dashboardMock.sales_chart.map((point, index) => ({ ...point, date: `${currentPeriod.from.slice(0, 7)}-${String(index + 1).padStart(2, '0')}` }))
+recentOrdersMock.forEach((order, index) => { order.created_at = `${currentPeriod.to}T${String(14 - index).padStart(2, '0')}:22:00Z` })
+
+export function getDashboardSummary(from: string, to: string): DashboardSummary {
+  const sales_chart = dashboardMock.sales_chart.filter(({ date }) => date >= from && date <= to)
+  const scale = sales_chart.reduce((total, point) => total + point.total, 0) / dashboardMock.sales_chart.reduce((total, point) => total + point.total, 0)
+  const factor = Math.min(1, scale)
+  return {
+    ...dashboardMock,
+    period: { from, to },
+    summary: {
+      ...dashboardMock.summary,
+      total_sales: Math.round(dashboardMock.summary.total_sales * factor),
+      total_transactions: Math.round(dashboardMock.summary.total_transactions * factor),
+      total_products_sold: Math.round(dashboardMock.summary.total_products_sold * factor),
+      net_profit: Math.round(dashboardMock.summary.net_profit * factor),
+    },
+    sales_chart,
+    best_sellers: factor ? dashboardMock.best_sellers : [],
+  }
+}

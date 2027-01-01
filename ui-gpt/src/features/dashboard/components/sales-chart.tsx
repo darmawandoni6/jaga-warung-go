@@ -5,7 +5,7 @@ interface SalesChartProps { data: { date: string; total: number }[] }
 
 export function SalesChart({ data }: SalesChartProps) {
   const gradientId = useId().replaceAll(':', '')
-  if (data.length === 0) return <div className="grid h-60 place-items-center text-[13px] text-muted-foreground">Belum ada penjualan pada periode ini.</div>
+  if (data.length === 0) return <div className="grid h-60 place-items-center text-[13px] text-muted-foreground" role="status">Belum ada penjualan pada periode ini.</div>
   const width = 760
   const height = 226
   const padding = { top: 12, right: 12, bottom: 34, left: 8 }
