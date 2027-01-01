@@ -17,6 +17,7 @@ try {
   const { getStockStatus } = await server.ssrLoadModule('/src/lib/stock.ts')
   const catalog = await server.ssrLoadModule('/src/lib/catalog-store.ts')
   const inventory = await server.ssrLoadModule('/src/lib/inventory-store.ts')
+  const orders = await server.ssrLoadModule('/src/lib/order-store.ts')
 
   const response = buildMockDashboardSummary('2026-12-01', '2026-12-31')
   assert.equal(response.period.from, '2026-12-01')
@@ -326,6 +327,232 @@ try {
   assert.equal(filteredHistory.list[0].alasan, 'Restock supplier')
   assert.equal(filteredHistory.list[0].stok_akhir, 10)
   assert.equal(filteredHistory.list[1].stok_awal, 2)
+
+  const orderPage = orders.listOrders({ page: 1, per_page: 2 })
+  assert.equal(orderPage.total, 6)
+  assert.equal(orderPage.total_page, 3)
+  assert.equal(orderPage.list.length, 2)
+  assert.equal(orderPage.list[0].id, 'f1b2c3d4-0005-4000-8000-000000000005')
+
+  const ordersByCustomer = orders.listOrders({
+    search: 'siti',
+    page: 1,
+    per_page: 10,
+  })
+  assert.equal(ordersByCustomer.total, 1)
+  assert.equal(ordersByCustomer.list[0].customer_name, 'Siti Aminah')
+  assert.equal(
+    orders.listOrders({ status: 'draft', page: 1, per_page: 10 }).total,
+    2,
+  )
+  assert.equal(orders.getOrder('missing-order'), null)
+
+  const seedQrisPayments = orders.getOrderPayments(
+    'f1b2c3d4-0004-4000-8000-000000000004',
+  )
+  assert.equal(seedQrisPayments.total, 1)
+  assert.equal(
+    seedQrisPayments.list[0].id,
+    'c1b2c3d4-0001-4000-8000-000000000001',
+  )
+  assert.equal(seedQrisPayments.list[0].status, 'pending')
+  assert.ok(seedQrisPayments.list[0].qr_image_url?.startsWith('data:image/svg+xml'))
+  assert.ok(seedQrisPayments.list[0].expires_at)
+  assert.equal(
+    orders.getOrderPayments('f1b2c3d4-0003-4000-8000-000000000003').list[0].id,
+    'c1b2c3d4-0002-4000-8000-000000000002',
+  )
+  const seedPaidPayment = orders.getOrderPayments(
+    'f1b2c3d4-0001-4000-8000-000000000001',
+  ).list[0]
+  assert.equal(seedPaidPayment.status, 'paid')
+  assert.equal(seedPaidPayment.paid_at, '2026-12-28T05:12:00.000Z')
+
+  const productA = 'a1b2c3d4-0001-4000-8000-000000000001'
+  const productB = 'a1b2c3d4-0002-4000-8000-000000000002'
+  const stockBeforeOrders = catalog.getCatalogProductById(productA).stok
+
+  assert.equal(
+    orders.createOrder({ items: [] }).field,
+    'items',
+  )
+  assert.equal(
+    orders.createOrder({
+      items: [{ product_id: 'a1b2c3d4-0011-4000-8000-000000000011', jumlah: 1 }],
+    }).message,
+    'product tidak aktif',
+  )
+  assert.equal(
+    orders.createOrder({ items: [{ product_id: productA, jumlah: 999 }] })
+      .message,
+    'stok produk tidak mencukupi',
+  )
+  assert.equal(
+    orders.createOrder({
+      discount_type: 'nominal',
+      discount_value: 999999,
+      items: [{ product_id: productB, jumlah: 1 }],
+    }).field,
+    'discount_value',
+  )
+  assert.equal(
+    orders.createOrder({
+      discount_type: 'percent',
+      discount_value: 100,
+      items: [{ product_id: productB, jumlah: 1 }],
+    }).message,
+    'total order harus lebih besar dari 0',
+  )
+  assert.equal(
+    orders.createOrder({
+      items: [
+        { product_id: productB, jumlah: 1 },
+        { product_id: productB, jumlah: 2 },
+      ],
+    }).message,
+    'produk duplikat dalam order',
+  )
+
+  const draftResult = orders.createOrder({
+    customer_name: 'Tester POS',
+    customer_phone: '081234500001',
+    discount_type: 'nominal',
+    discount_value: 2500.5,
+    items: [
+      { product_id: productA, jumlah: 2 },
+      { product_id: productB, jumlah: 1 },
+    ],
+  })
+  assert.equal(draftResult.ok, true)
+  const draftOrder = draftResult.order
+  assert.equal(draftOrder.status, 'draft')
+  assert.equal(draftOrder.total, 144999.5)
+  assert.equal(draftOrder.discount_amount, 2500.5)
+
+  assert.equal(
+    orders.createPayment(draftOrder.id, { metode: 'qris' }).message,
+    'total QRIS harus bilangan bulat',
+  )
+
+  const updatedDraft = orders.updateOrder(draftOrder.id, {
+    customer_name: 'Tester POS Updated',
+    customer_phone: '081234500002',
+    discount_type: 'nominal',
+    discount_value: 2500,
+    items: [
+      { product_id: productA, jumlah: 2 },
+      { product_id: productB, jumlah: 1 },
+    ],
+  })
+  assert.equal(updatedDraft.ok, true)
+  assert.equal(updatedDraft.order.id, draftOrder.id)
+  assert.equal(updatedDraft.order.total, 145000)
+  assert.equal(updatedDraft.order.customer_name, 'Tester POS Updated')
+  assert.equal(
+    orders.updateOrder('missing-order', {
+      items: [{ product_id: productB, jumlah: 1 }],
+    }).message,
+    'order tidak ditemukan',
+  )
+
+  const qrisPayment = orders.createPayment(draftOrder.id, { metode: 'qris' })
+  assert.equal(qrisPayment.ok, true)
+  assert.equal(qrisPayment.payment.status, 'pending')
+  assert.equal(qrisPayment.order.status, 'pending_payment')
+  assert.equal(qrisPayment.payment.jumlah, 145000)
+  assert.equal(qrisPayment.payment.gateway_provider, 'midtrans')
+  assert.ok(qrisPayment.payment.qr_string)
+  assert.ok(qrisPayment.payment.qr_image_url?.startsWith('data:image/svg+xml'))
+  assert.ok(qrisPayment.payment.expires_at)
+
+  assert.equal(
+    orders.createPayment(draftOrder.id, { metode: 'cash' }).message,
+    'order tidak dalam status draft',
+  )
+  assert.equal(
+    orders.updateOrder(draftOrder.id, {
+      items: [{ product_id: productB, jumlah: 1 }],
+    }).message,
+    'order tidak dalam status draft',
+  )
+
+  const cancelledQris = orders.cancelPayment(qrisPayment.payment.id)
+  assert.equal(cancelledQris.ok, true)
+  assert.equal(cancelledQris.payment.status, 'cancelled')
+  assert.equal(cancelledQris.payment.reason, 'user_cancelled')
+  assert.equal(cancelledQris.payment.gateway_status, 'cancel')
+  assert.equal(cancelledQris.order.status, 'draft')
+  assert.equal(
+    orders.cancelPayment(qrisPayment.payment.id).ok,
+    true,
+  )
+  assert.equal(
+    orders.cancelPayment('missing-payment').message,
+    'payment tidak ditemukan',
+  )
+
+  const cashPayment = orders.createPayment(draftOrder.id, { metode: 'cash' })
+  assert.equal(cashPayment.ok, true)
+  assert.equal(cashPayment.payment.status, 'pending')
+  assert.equal(cashPayment.payment.qr_string, null)
+  assert.equal(cashPayment.order.status, 'pending_payment')
+
+  const completedCash = orders.completePayment(cashPayment.payment.id)
+  assert.equal(completedCash.ok, true)
+  assert.equal(completedCash.payment.status, 'paid')
+  assert.ok(completedCash.payment.paid_at)
+  assert.equal(completedCash.order.status, 'paid')
+  assert.equal(completedCash.order.paid_at, completedCash.payment.paid_at)
+  assert.equal(orders.completePayment(cashPayment.payment.id).ok, true)
+  assert.equal(
+    orders.syncPayment(cashPayment.payment.id).message,
+    'payment bukan QRIS',
+  )
+  assert.equal(
+    orders.cancelPayment(cashPayment.payment.id).message,
+    'payment tidak dalam status pending',
+  )
+  assert.equal(
+    orders.updateOrder(draftOrder.id, {
+      items: [{ product_id: productB, jumlah: 1 }],
+    }).message,
+    'order tidak dalam status draft',
+  )
+  assert.equal(
+    orders.createPayment(draftOrder.id, { metode: 'cash' }).message,
+    'order tidak dalam status draft',
+  )
+
+  const secondDraft = orders.createOrder({
+    items: [{ product_id: productB, jumlah: 2 }],
+  })
+  assert.equal(secondDraft.ok, true)
+  assert.equal(secondDraft.order.total, 7000)
+  const secondQris = orders.createPayment(secondDraft.order.id, {
+    metode: 'qris',
+  })
+  assert.equal(secondQris.ok, true)
+  assert.equal(
+    orders.completePayment(secondQris.payment.id).message,
+    'payment QRIS tidak dapat diselesaikan manual',
+  )
+  const syncedQris = orders.syncPayment(secondQris.payment.id)
+  assert.equal(syncedQris.ok, true)
+  assert.equal(syncedQris.payment.status, 'paid')
+  assert.equal(syncedQris.payment.gateway_status, 'settlement')
+  assert.equal(syncedQris.order.status, 'paid')
+  assert.ok(syncedQris.order.paid_at)
+  assert.equal(orders.syncPayment(secondQris.payment.id).ok, true)
+  assert.equal(
+    orders.cancelPayment(secondQris.payment.id).message,
+    'payment tidak dalam status pending',
+  )
+
+  assert.equal(
+    catalog.getCatalogProductById(productA).stok,
+    stockBeforeOrders,
+  )
+  assert.equal(catalog.getCatalogProductById(productB).stok, 12)
 
   console.log('self-check OK')
 } finally {

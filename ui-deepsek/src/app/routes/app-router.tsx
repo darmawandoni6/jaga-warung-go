@@ -7,6 +7,9 @@ import { CategoriesPage } from '@/features/categories/pages/categories-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { InventoryAdjustmentsPage } from '@/features/inventory/pages/inventory-adjustments-page'
 import { InventoryPage } from '@/features/inventory/pages/inventory-page'
+import { OrderDetailPage } from '@/features/orders/pages/order-detail-page'
+import { OrdersPage } from '@/features/orders/pages/orders-page'
+import { PosPage } from '@/features/orders/pages/pos-page'
 import { ProductsPage } from '@/features/products/pages/products-page'
 
 export function AppRouter() {
@@ -18,33 +21,9 @@ export function AppRouter() {
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<DashboardPage />} />
 
-        <Route
-          path="/orders/new"
-          element={
-            <ModulePlaceholderPage
-              title="POS / Kasir"
-              description="Workspace kasir untuk membuat order dan menerima pembayaran."
-            />
-          }
-        />
-        <Route
-          path="/orders"
-          element={
-            <ModulePlaceholderPage
-              title="Orders"
-              description="Daftar dan riwayat order pelanggan."
-            />
-          }
-        />
-        <Route
-          path="/orders/:id"
-          element={
-            <ModulePlaceholderPage
-              title="Order Detail"
-              description="Detail order, item, diskon, dan pembayaran terkait."
-            />
-          }
-        />
+        <Route path="/orders/new" element={<PosPage />} />
+        <Route path="/orders" element={<OrdersPage />} />
+        <Route path="/orders/:id" element={<OrderDetailPage />} />
         <Route
           path="/payments"
           element={
