@@ -6,6 +6,9 @@ import { LoginPage } from '@/features/auth/pages/login-page'
 import { DashboardPage } from '@/features/dashboard/pages/dashboard-page'
 import { ProductsPage } from '@/features/products/pages/products-page'
 import { CategoriesPage } from '@/features/categories/pages/categories-page'
+import { PosPage } from '@/features/orders/pages/pos-page'
+import { OrdersPage } from '@/features/orders/pages/orders-page'
+import { OrderDetailPage } from '@/features/orders/pages/order-detail-page'
 
 function PlaceholderPage({ path, notFound = false }: { path: string; notFound?: boolean }) {
   const label = path === '/orders/new' ? 'POS / Kasir' : path === '/orders' ? 'Orders' : path === '/payments' ? 'Payments' : path === '/inventory' ? 'Inventory' : path === '/products' ? 'Produk' : path === '/categories' ? 'Kategori' : path === '/debts' ? 'Kasbon' : path === '/profile' ? 'Profil Saya' : path === '/settings' ? 'Pengaturan Toko' : path === '/reports' ? 'Laporan' : 'Halaman tidak ditemukan'
@@ -23,9 +26,9 @@ export function AppRoutes() {
     <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
     <Route path="/" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
     <Route path="/dashboard" element={<AppLayout><DashboardPage /></AppLayout>} />
-    <Route path="/orders/new" element={routeElement('/orders/new')} />
-    <Route path="/orders" element={routeElement('/orders')} />
-    <Route path="/orders/:id" element={routeElement('/orders')} />
+    <Route path="/orders/new" element={<AppLayout workspace><PosPage /></AppLayout>} />
+    <Route path="/orders" element={<AppLayout><OrdersPage /></AppLayout>} />
+    <Route path="/orders/:id" element={<AppLayout><OrderDetailPage /></AppLayout>} />
     <Route path="/payments" element={routeElement('/payments')} />
     <Route path="/payments/:id" element={routeElement('/payments')} />
     <Route path="/products" element={<AppLayout><ProductsPage /></AppLayout>} />

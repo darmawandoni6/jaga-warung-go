@@ -669,6 +669,9 @@ export function createPayment(
       message: 'total QRIS harus bilangan bulat',
     }
   }
+  if (payments.some((payment) => payment.order_id === order.id && payment.status === 'pending')) {
+    return { ok: false, message: 'payment pending untuk order ini sudah ada', field: 'metode' }
+  }
   if (
     payments.some(
       (payment) =>
