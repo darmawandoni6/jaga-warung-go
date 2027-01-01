@@ -11,6 +11,7 @@ type Response struct {
 	ID          uuid.UUID          `json:"id"`
 	Name        string             `json:"name"`
 	Barcode     string             `json:"barcode"`
+	ImageURL    string             `json:"image_url"`
 	HargaModal  float64            `json:"harga_modal"`
 	HargaJual   float64            `json:"harga_jual"`
 	Stok        int                `json:"stok"`
@@ -41,6 +42,7 @@ func ToResponse(p *domain.Product) Response {
 		ID:          p.ID,
 		Name:        p.Name,
 		Barcode:     p.Barcode,
+		ImageURL:    p.ImageURL,
 		HargaModal:  p.HargaModal,
 		HargaJual:   p.HargaJual,
 		Stok:        p.Stok,

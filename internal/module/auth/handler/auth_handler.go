@@ -3,12 +3,14 @@ package handler
 import (
 	"jaga-warung-go/internal/module/auth/dto/login"
 	"jaga-warung-go/internal/module/auth/dto/refresh"
+	authmiddleware "jaga-warung-go/internal/module/auth/middleware"
 	"jaga-warung-go/internal/module/auth/service"
 	"jaga-warung-go/internal/shared/apperr"
 	"jaga-warung-go/internal/shared/httpx"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 )
 
 type AuthHandler struct {
@@ -64,4 +66,20 @@ func (h *AuthHandler) Refresh(ctx *gin.Context) {
 	}
 
 	httpx.OK(ctx, result)
+}
+
+func (h *AuthHandler) Logout(ctx *gin.Context) {
+	raw, ok := ctx.Get(authmiddleware.SessionIDKey)
+	sessionID, valid := raw.(uuid.UUID)
+	if !ok || !valid || sessionID == uuid.Nil {
+		httpx.Error(ctx, apperr.New(apperr.CodeUnauthorized, "unauthorized"))
+		return
+	}
+
+	if err := h.service.Logout(ctx.Request.Context(), sessionID); err != nil {
+		httpx.Error(ctx, err)
+		return
+	}
+
+	httpx.OK(ctx, gin.H{"message": "Logout berhasil"})
 }

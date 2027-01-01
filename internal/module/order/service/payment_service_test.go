@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"jaga-warung-go/internal/module/order/domain"
+	paymentDTO "jaga-warung-go/internal/module/order/dto/payment"
 	gatewayProvider "jaga-warung-go/internal/module/payment-gateway/provider"
 
 	"github.com/google/uuid"
@@ -30,7 +31,9 @@ func (g stubNotificationGateway) VerifyNotification([]byte) (*gatewayProvider.No
 }
 
 type stubPaymentRepo struct {
-	called bool
+	called   bool
+	payments []domain.Payment
+	filter   domain.PaymentFilter
 }
 
 func (r *stubPaymentRepo) Create(context.Context, *domain.Payment) error { return nil }
@@ -41,6 +44,13 @@ func (r *stubPaymentRepo) FindByID(context.Context, uuid.UUID) (*domain.Payment,
 func (r *stubPaymentRepo) FindByIDForUpdate(context.Context, uuid.UUID) (*domain.Payment, error) {
 	return nil, domain.ErrPaymentNotFound
 }
+func (r *stubPaymentRepo) FindByOrderID(context.Context, uuid.UUID) ([]domain.Payment, error) {
+	return r.payments, nil
+}
+func (r *stubPaymentRepo) FindAll(_ context.Context, filter domain.PaymentFilter) ([]domain.Payment, int64, error) {
+	r.filter = filter
+	return r.payments, int64(len(r.payments)), nil
+}
 func (r *stubPaymentRepo) UpdateStatus(context.Context, uuid.UUID, domain.PaymentStatus, *time.Time, *string) error {
 	return nil
 }
@@ -49,6 +59,79 @@ func (r *stubPaymentRepo) UpdateGatewayCharge(context.Context, uuid.UUID, domain
 }
 func (r *stubPaymentRepo) UpdateGatewayStatus(context.Context, uuid.UUID, string) error {
 	return nil
+}
+
+type stubOrderRepo struct {
+	order *domain.Order
+	err   error
+}
+
+func (r *stubOrderRepo) Create(context.Context, *domain.Order) error { return nil }
+func (r *stubOrderRepo) FindByID(context.Context, uuid.UUID) (*domain.Order, error) {
+	if r.err != nil {
+		return nil, r.err
+	}
+	return r.order, nil
+}
+func (r *stubOrderRepo) FindByIDForUpdate(context.Context, uuid.UUID) (*domain.Order, error) {
+	return r.FindByID(context.Background(), uuid.Nil)
+}
+func (r *stubOrderRepo) FindAll(context.Context, domain.OrderFilter) ([]domain.Order, int64, error) {
+	return nil, 0, nil
+}
+func (r *stubOrderRepo) ReplaceItemsAndTotal(context.Context, *domain.Order) error { return nil }
+func (r *stubOrderRepo) RemoveItemsAndTotal(context.Context, uuid.UUID, []uuid.UUID, float64) error {
+	return nil
+}
+func (r *stubOrderRepo) UpdateStatus(context.Context, uuid.UUID, domain.OrderStatus, *time.Time) error {
+	return nil
+}
+
+func TestListOrderPaymentsChecksOrderAndReturnsPayments(t *testing.T) {
+	orderID := uuid.New()
+	paymentID := uuid.New()
+	svc := &PaymentService{
+		orderRepo:   &stubOrderRepo{order: &domain.Order{ID: orderID}},
+		paymentRepo: &stubPaymentRepo{payments: []domain.Payment{{ID: paymentID, OrderID: orderID}}},
+	}
+
+	payments, err := svc.ListOrderPayments(context.Background(), orderID)
+	if err != nil {
+		t.Fatalf("ListOrderPayments() error = %v", err)
+	}
+	if len(payments) != 1 || payments[0].ID != paymentID {
+		t.Fatalf("payments = %+v", payments)
+	}
+
+	svc.orderRepo = &stubOrderRepo{err: domain.ErrOrderNotFound}
+	if _, err := svc.ListOrderPayments(context.Background(), orderID); !errors.Is(err, domain.ErrOrderNotFound) {
+		t.Fatalf("missing order error = %v, want ErrOrderNotFound", err)
+	}
+}
+
+func TestListPaymentsScopesUserAndFilters(t *testing.T) {
+	paymentRepo := &stubPaymentRepo{payments: []domain.Payment{{ID: uuid.New()}}}
+	svc := &PaymentService{paymentRepo: paymentRepo}
+	status := "paid"
+	metode := "qris"
+	req := &paymentDTO.ListRequest{Status: &status, Metode: &metode, Page: 2, PerPage: 10}
+
+	payments, total, err := svc.ListPayments(context.Background(), "08123456789", req)
+	if err != nil {
+		t.Fatalf("ListPayments() error = %v", err)
+	}
+	if len(payments) != 1 || total != 1 {
+		t.Fatalf("payments = %+v total = %d", payments, total)
+	}
+	if paymentRepo.filter.UserPhone != "08123456789" || paymentRepo.filter.Page != 2 || paymentRepo.filter.PerPage != 10 {
+		t.Fatalf("filter = %+v", paymentRepo.filter)
+	}
+	if paymentRepo.filter.Status == nil || *paymentRepo.filter.Status != domain.PaymentStatusPaid {
+		t.Fatalf("status filter = %v", paymentRepo.filter.Status)
+	}
+	if paymentRepo.filter.Metode == nil || *paymentRepo.filter.Metode != domain.PaymentMethodQRIS {
+		t.Fatalf("metode filter = %v", paymentRepo.filter.Metode)
+	}
 }
 
 func TestHandleGatewayNotificationAcksUnknownOrders(t *testing.T) {

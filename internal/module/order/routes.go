@@ -19,11 +19,13 @@ func RegisterRoutes(router *gin.RouterGroup, h *Handlers) {
 		orders.GET("/:id", h.Order.GetOrder)
 		orders.PUT("/:id", h.Order.UpdateOrder)
 		orders.POST("/:id/validate", h.Order.ValidateOrder)
+		orders.GET("/:id/payments", h.Payment.ListOrderPayments)
 		orders.POST("/:id/payments", h.Payment.CreatePayment)
 	}
 
 	payments := router.Group("/payments")
 	{
+		payments.GET("", h.Payment.ListPayments)
 		payments.GET("/:id", h.Payment.GetPayment)
 		payments.POST("/:id/complete", h.Payment.CompletePayment)
 		payments.POST("/:id/cancel", h.Payment.CancelPayment)

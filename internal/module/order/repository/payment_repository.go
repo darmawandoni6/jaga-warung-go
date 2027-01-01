@@ -67,6 +67,60 @@ func (r *paymentRepository) FindByIDForUpdate(ctx context.Context, id uuid.UUID)
 	return payment, nil
 }
 
+func (r *paymentRepository) FindByOrderID(ctx context.Context, orderID uuid.UUID) ([]domain.Payment, error) {
+	var models []domain.PaymentModel
+	if err := database.FromContext(ctx, r.db).
+		Where("order_id = ?", orderID).
+		Order("created_at DESC").
+		Find(&models).Error; err != nil {
+		return nil, err
+	}
+
+	payments := make([]domain.Payment, len(models))
+	for i := range models {
+		models[i].ToDomain(&payments[i])
+	}
+	return payments, nil
+}
+
+func (r *paymentRepository) FindAll(ctx context.Context, filter domain.PaymentFilter) ([]domain.Payment, int64, error) {
+	query := database.FromContext(ctx, r.db).
+		Model(&domain.PaymentModel{}).
+		Joins("JOIN orders ON orders.id = payments.order_id").
+		Where("orders.user_phone = ?", filter.UserPhone)
+
+	if filter.Status != nil {
+		query = query.Where("payments.status = ?", *filter.Status)
+	}
+	if filter.Metode != nil {
+		query = query.Where("payments.metode = ?", *filter.Metode)
+	}
+	if filter.OrderID != nil {
+		query = query.Where("payments.order_id = ?", *filter.OrderID)
+	}
+
+	var total int64
+	if err := query.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+
+	var models []domain.PaymentModel
+	if err := query.
+		Select("payments.*").
+		Order("payments.created_at DESC").
+		Offset((filter.Page - 1) * filter.PerPage).
+		Limit(filter.PerPage).
+		Find(&models).Error; err != nil {
+		return nil, 0, err
+	}
+
+	payments := make([]domain.Payment, len(models))
+	for i := range models {
+		models[i].ToDomain(&payments[i])
+	}
+	return payments, total, nil
+}
+
 func (r *paymentRepository) UpdateStatus(ctx context.Context, id uuid.UUID, status domain.PaymentStatus, paidAt *time.Time, reason *string) error {
 	res := database.FromContext(ctx, r.db).
 		Model(&domain.PaymentModel{}).

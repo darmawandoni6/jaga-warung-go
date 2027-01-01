@@ -47,6 +47,7 @@ func (r *productRepository) UpdateProduct(ctx context.Context, product *domain.P
 		Updates(map[string]any{
 			"name":         product.Name,
 			"barcode":      product.Barcode,
+			"image_url":    product.ImageURL,
 			"harga_modal":  product.HargaModal,
 			"harga_jual":   product.HargaJual,
 			"stok":         product.Stok,

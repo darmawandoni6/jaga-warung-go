@@ -31,6 +31,48 @@ type ActionResponse struct {
 	Order   orderDTO.Response `json:"order"`
 }
 
+type ListResponse struct {
+	List  []Response `json:"list"`
+	Total int        `json:"total"`
+}
+
+type PagedListResponse struct {
+	List      []Response `json:"list"`
+	Total     int64      `json:"total"`
+	Page      int        `json:"page"`
+	PerPage   int        `json:"per_page"`
+	TotalPage int        `json:"total_page"`
+}
+
+func ToListResponse(payments []domain.Payment) ListResponse {
+	list := make([]Response, len(payments))
+	for i := range payments {
+		list[i] = ToResponse(&payments[i])
+	}
+	return ListResponse{
+		List:  list,
+		Total: len(list),
+	}
+}
+
+func ToPagedListResponse(payments []domain.Payment, total int64, page, perPage int) PagedListResponse {
+	list := make([]Response, len(payments))
+	for i := range payments {
+		list[i] = ToResponse(&payments[i])
+	}
+	totalPage := int(total / int64(perPage))
+	if total%int64(perPage) != 0 {
+		totalPage++
+	}
+	return PagedListResponse{
+		List:      list,
+		Total:     total,
+		Page:      page,
+		PerPage:   perPage,
+		TotalPage: totalPage,
+	}
+}
+
 func ToResponse(payment *domain.Payment) Response {
 	return Response{
 		ID:                   payment.ID,

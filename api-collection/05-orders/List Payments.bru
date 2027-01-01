@@ -1,0 +1,25 @@
+meta {
+  name: List Payments
+  type: http
+  seq: 10
+}
+
+get {
+  url: {{base_url}}/api/v1/payments?page=1&per_page=20
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('payment list', () => {
+    expect(res.status).to.equal(200);
+  });
+}

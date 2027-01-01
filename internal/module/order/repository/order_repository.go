@@ -5,6 +5,7 @@ import (
 	"errors"
 	"jaga-warung-go/internal/module/order/domain"
 	"jaga-warung-go/internal/shared/database"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -12,7 +13,10 @@ import (
 	"gorm.io/gorm/clause"
 )
 
-var _ domain.OrderRepository = (*orderRepository)(nil)
+var (
+	_           domain.OrderRepository = (*orderRepository)(nil)
+	likeEscaper                        = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+)
 
 type orderRepository struct {
 	db *gorm.DB
@@ -100,6 +104,10 @@ func (r *orderRepository) FindAll(ctx context.Context, filter domain.OrderFilter
 	if filter.Status != nil {
 		query = query.Where("status = ?", *filter.Status)
 	}
+	if filter.Search != "" {
+		pattern := "%" + likeEscaper.Replace(filter.Search) + "%"
+		query = query.Where("(customer_name ILIKE ? OR customer_phone ILIKE ?)", pattern, pattern)
+	}
 
 	var total int64
 	if err := query.Count(&total).Error; err != nil {
@@ -165,6 +173,8 @@ func (r *orderRepository) ReplaceItemsAndTotal(ctx context.Context, order *domai
 
 	res := db.Model(&domain.OrderModel{}).Where("id = ?", order.ID).Updates(map[string]any{
 		"total":          order.Total,
+		"discount_type":  order.DiscountType,
+		"discount_value": order.DiscountValue,
 		"customer_name":  order.CustomerName,
 		"customer_phone": order.CustomerPhone,
 	})

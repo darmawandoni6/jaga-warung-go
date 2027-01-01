@@ -37,9 +37,9 @@ handler  →  service  →  domain  ←  repository
   dto                    kontrak      model GORM
 ```
 
-- `domain` — entity, error sentinel (`apperr`), kontrak repository. Bebas framework.
+- `domain` — entity, error sentinel (`apperr`), kontrak repository, model GORM. Bebas framework.
 - `service` — business logic, bergantung pada kontrak di `domain`.
-- `repository` — implementasi kontrak pakai GORM; model DB di `repository/models`.
+- `repository` — implementasi kontrak pakai GORM.
 - `handler` — HTTP Gin; binding/validasi DTO dan mapping response.
 - `module.go` — composition root modul; `routes.go` — registrasi route.
 - `internal/shared` — kernel: `apperr`, `httpx`, `middleware`, `database`, `logger`.
@@ -57,21 +57,104 @@ HTTP → middleware → route modul → handler → service → repository → P
 cmd/api/                                  entrypoint HTTP server
 internal/bootstrap/                       wiring router + modul
 internal/config/                          loader env
-internal/module/catalog/                  modul katalog
-  domain/                                 entity, error, kontrak repository
-  dto/category/                           request/response DTO
-  handler/                                HTTP handler
-  service/                                business logic
-  repository/                             implementasi GORM
-  repository/models/                      model tabel
-  module.go, routes.go                    wiring modul + route
-internal/module/payment-gateway/           adapter payment gateway (Midtrans, dst)
+internal/module/auth/                     login, refresh token, JWT middleware
+internal/module/user/                     profil user + ganti password
+internal/module/catalog/                  kategori & produk (termasuk image_url)
+internal/module/inventory/                adjustment stok
+internal/module/order/                    order & payment
+internal/module/dashboard/                ringkasan dashboard & laporan agregat
+internal/module/notification/             notifikasi turunan (low stock, kasbon, payment)
+internal/module/debt/                     kasbon & pembayaran debt
+internal/module/payment-gateway/          adapter payment gateway (Midtrans, dst)
   provider/                               kontrak gateway + registry
   midtrans/                               adapter Midtrans Core API
   module.go                               wiring adapter + registry
 internal/shared/                          kernel bersama
 migrations/*.sql                         migration goose global
+api-collection/                          collection request Bruno
 ```
+
+Setiap modul bisnis punya layer `domain`, `dto`, `handler`, `service`, `repository`, `module.go`, dan `routes.go`. Model GORM didefinisikan di `domain` bersama entity.
+
+## Fitur
+
+- **Auth** — login nomor telepon + password, JWT access/refresh token, rotasi refresh token dan deteksi replay token lama, logout untuk revoke session aktif.
+- **User** — lihat dan update profil warung; ganti password opsional, semua session lama di-revoke dan token baru diterbitkan.
+- **Katalog** — CRUD kategori dan produk, `image_url` opsional berbasis URL, filter/search/sort/pagination produk, opsi produk ringkas, soft delete dan permanent delete.
+- **Inventory** — adjustment stok masuk/keluar dengan alasan, riwayat adjustment per produk; stok produk ikut berubah.
+- **Order & Payment** — buat/ubah order dengan diskon nominal/persen, validasi ketersediaan item, pembayaran cash/QRIS, complete/cancel/sync status pembayaran, riwayat pembayaran per order dan global.
+- **Debt (Kasbon)** — catat kasbon pelanggan, daftar/detail kasbon, pembayaran cash/QRIS, sync/cancel pembayaran.
+- **Dashboard** — ringkasan total penjualan, transaksi, produk terjual, laba bersih (pakai snapshot `harga_modal` item), outstanding debt, sales chart harian, best seller, dan produk low stock.
+- **Notification** — daftar notifikasi turunan tanpa tabel: stok menipis, kasbon jatuh tempo, dan pembayaran pending.
+- **Payment Gateway** — adapter Midtrans; webhook payment menerima notifikasi order dan debt.
+- **Shared** — format response sukses/error konsisten, request ID, structured JSON logging, recovery, CORS, health check.
+
+## Endpoint API
+
+Base path `/api/v1`. Endpoint protected wajib header `Authorization: Bearer <access_token>`.
+
+| Modul | Method & Path | Auth | Keterangan |
+| --- | --- | --- | --- |
+| Health | `GET /health` | - | Status server & database |
+| Auth | `POST /api/v1/auth/login` | - | Login, dapat access + refresh token |
+| Auth | `POST /api/v1/auth/refresh` | - | Rotasi refresh token |
+| Auth | `POST /api/v1/auth/logout` | Bearer | Revoke session aktif |
+| User | `GET /api/v1/users/me` | Bearer | Profil user login |
+| User | `PUT /api/v1/users/me` | Bearer | Update profil; ganti password opsional → token baru |
+| Kategori | `POST /api/v1/categories` | Bearer | Buat kategori |
+| Kategori | `GET /api/v1/categories` | Bearer | List kategori |
+| Kategori | `GET /api/v1/categories/:id` | Bearer | Detail kategori |
+| Kategori | `PUT /api/v1/categories` | Bearer | Update kategori (ID di body) |
+| Kategori | `DELETE /api/v1/categories/:id` | Bearer | Hapus kategori |
+| Produk | `POST /api/v1/products` | Bearer | Buat produk (opsional `image_url`) |
+| Produk | `GET /api/v1/products` | Bearer | List produk + filter/pagination |
+| Produk | `GET /api/v1/products/options` | Bearer | Opsi produk ringkas |
+| Produk | `PUT /api/v1/products/:id` | Bearer | Update produk (termasuk `image_url`) |
+| Produk | `DELETE /api/v1/products/:id` | Bearer | Soft delete produk |
+| Produk | `DELETE /api/v1/products/:id/permanent` | Bearer | Hapus produk permanen |
+| Inventory | `POST /api/v1/adjustment-stocks` | Bearer | Adjustment stok masuk/keluar |
+| Inventory | `GET /api/v1/adjustment-stocks` | Bearer | List adjustment (filter produk) |
+| Order | `POST /api/v1/orders` | Bearer | Buat order (opsional diskon `discount_type`/`discount_value`) |
+| Order | `GET /api/v1/orders` | Bearer | List order + filter status/search customer |
+| Order | `GET /api/v1/orders/:id` | Bearer | Detail order |
+| Order | `PUT /api/v1/orders/:id` | Bearer | Update order (termasuk diskon) |
+| Order | `POST /api/v1/orders/:id/validate` | Bearer | Validasi order |
+| Order | `GET /api/v1/orders/:id/payments` | Bearer | Riwayat pembayaran order |
+| Order | `POST /api/v1/orders/:id/payments` | Bearer | Buat pembayaran order |
+| Payment | `GET /api/v1/payments` | Bearer | List pembayaran order (filter status/metode/order_id, pagination) |
+| Payment | `GET /api/v1/payments/:id` | Bearer | Detail pembayaran |
+| Payment | `POST /api/v1/payments/:id/complete` | Bearer | Selesaikan pembayaran |
+| Payment | `POST /api/v1/payments/:id/cancel` | Bearer | Batalkan pembayaran |
+| Payment | `POST /api/v1/payments/:id/sync` | Bearer | Sync status ke gateway |
+| Dashboard | `GET /api/v1/dashboard/summary` | Bearer | Ringkasan dashboard (opsional `from`/`to` format `YYYY-MM-DD`) |
+| Notification | `GET /api/v1/notifications` | Bearer | Notifikasi turunan: low stock, kasbon overdue, payment pending |
+| Debt | `POST /api/v1/debts` | Bearer | Buat kasbon |
+| Debt | `GET /api/v1/debts` | Bearer | List kasbon |
+| Debt | `GET /api/v1/debts/:id` | Bearer | Detail kasbon |
+| Debt | `POST /api/v1/debts/:id/payments` | Bearer | Bayar kasbon (cash/QRIS) |
+| Debt | `POST /api/v1/debts/:id/payments/:paymentId/sync` | Bearer | Sync pembayaran kasbon |
+| Debt | `POST /api/v1/debts/:id/payments/:paymentId/cancel` | Bearer | Batalkan pembayaran kasbon |
+| Webhook | `POST /api/v1/webhooks/payments/:provider` | - | Webhook notifikasi payment gateway |
+
+Response sukses: `{"success":true,"message":"Success","data":...}`. Response error: `{"success":false,"message":"...","error":{"code":"..."}}`.
+
+### Alur singkat
+
+1. `POST /api/v1/auth/login` → simpan `access_token` dan `refresh_token`.
+2. Panggil endpoint protected dengan header `Authorization: Bearer <access_token>`.
+3. Kalau access token kedaluwarsa, `POST /api/v1/auth/refresh` dengan refresh token.
+   Untuk keluar, `POST /api/v1/auth/logout` dengan access token (session langsung di-revoke).
+4. Notifikasi Midtrans masuk ke `POST /api/v1/webhooks/payments/:provider` (public, diverifikasi signature).
+5. Kalau ganti password lewat `PUT /api/v1/users/me`, response berisi `user` + `token` baru; token lama otomatis tidak berlaku.
+
+## API Collection
+
+Request siap pakai ada di `api-collection/` (format Bruno):
+
+- `01-auth` — login & refresh token
+- `02-categories`, `03-products`, `04-inventory`, `05-orders` (termasuk list payments), `06-debts`, `07-users`, `08-dashboard`, `09-notifications`
+
+Jalankan lewat Bruno, pilih environment `local` di `api-collection/environments/local.bru`. Script post-response otomatis menyimpan `access_token`/`refresh_token` ke environment.
 
 ## Prasyarat
 
@@ -122,6 +205,7 @@ curl http://localhost:8080/health
 | `MIDTRANS_ENV` | `sandbox` | `sandbox`/`production` |
 | `MIDTRANS_SERVER_KEY` | kosong | Server key Midtrans untuk API |
 | `MIDTRANS_SIGNATURE_SECRET_KEY` | kosong | Signature Secret Key untuk verifikasi webhook |
+| `MIDTRANS_NOTIFICATION_URL` | kosong | Override URL notifikasi Midtrans (opsional) |
 
 ## Make targets
 
@@ -143,6 +227,14 @@ curl http://localhost:8080/health
 | `make vet` | `go vet ./...` |
 | `make fmt` | `gofmt -w .` + vet |
 | `make gate` | fmt + vet + build + test |
+
+## Testing
+
+```sh
+make test
+```
+
+Unit test ada di `auth/service`, `auth/middleware`, `inventory/provider`, `order/domain`, `order/service`, `dashboard/dto`, `notification/service`, `catalog/dto/product`, `debt/domain`, `debt/service`, `user/service`, `payment-gateway/midtrans`, `payment-gateway/provider`, `bootstrap`, `config`, `shared/httpx`, `shared/database`, dan `shared/middleware`.
 
 ## Migration
 
@@ -197,6 +289,6 @@ Stop `make dev` dulu sebelum restore. Restore men-drop lalu membuat ulang databa
 1. Buat `internal/module/<nama>/` dengan `domain`, `dto`, `handler`, `service`, `repository`, `module.go`, `routes.go`.
 2. Tulis entity + error + kontrak repository di `domain`.
 3. Buat migration di `migrations/` lewat `make migrate-create name=create_<nama>`.
-4. Implementasi repository GORM + model di `repository/models`.
+4. Implementasi repository GORM; model GORM didefinisikan di `domain` (dengan `FromDomain`/`ToDomain` bila perlu).
 5. Implementasi service dan handler.
 6. Daftarkan handler + route di `module.go`, lalu wire modul di `internal/bootstrap/bootstrap.go`.

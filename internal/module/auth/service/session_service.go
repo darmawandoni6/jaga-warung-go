@@ -83,6 +83,13 @@ func (s *SessionService) Login(ctx context.Context, phone, password string) (*lo
 	return tokenResponse(generatedToken), nil
 }
 
+func (s *SessionService) Logout(ctx context.Context, sessionID uuid.UUID) error {
+	if err := s.repository.DeleteSession(ctx, sessionID); err != nil && !errors.Is(err, domain.ErrSessionNotFound) {
+		return err
+	}
+	return nil
+}
+
 // RotateSession revokes semua session aktif user lalu membuat session + token baru.
 func (s *SessionService) RotateSession(ctx context.Context, phone string) (*login.LoginResponse, error) {
 	if err := s.repository.RevokeSessionsByPhone(ctx, phone); err != nil {

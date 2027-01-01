@@ -17,16 +17,19 @@ type ItemResponse struct {
 }
 
 type Response struct {
-	ID            uuid.UUID          `json:"id"`
-	UserPhone     string             `json:"user_phone"`
-	CustomerName  *string            `json:"customer_name"`
-	CustomerPhone *string            `json:"customer_phone"`
-	Status        domain.OrderStatus `json:"status"`
-	Total         float64            `json:"total"`
-	PaidAt        *time.Time         `json:"paid_at"`
-	Items         []ItemResponse     `json:"items"`
-	CreatedAt     time.Time          `json:"created_at"`
-	UpdatedAt     time.Time          `json:"updated_at"`
+	ID             uuid.UUID           `json:"id"`
+	UserPhone      string              `json:"user_phone"`
+	CustomerName   *string             `json:"customer_name"`
+	CustomerPhone  *string             `json:"customer_phone"`
+	Status         domain.OrderStatus  `json:"status"`
+	DiscountType   domain.DiscountType `json:"discount_type"`
+	DiscountValue  float64             `json:"discount_value"`
+	DiscountAmount float64             `json:"discount_amount"`
+	Total          float64             `json:"total"`
+	PaidAt         *time.Time          `json:"paid_at"`
+	Items          []ItemResponse      `json:"items"`
+	CreatedAt      time.Time           `json:"created_at"`
+	UpdatedAt      time.Time           `json:"updated_at"`
 }
 
 type ListResponse struct {
@@ -81,17 +84,24 @@ func ToResponse(order *domain.Order) Response {
 		}
 	}
 
+	discountType := order.DiscountType
+	if discountType == "" {
+		discountType = domain.DiscountTypeNominal
+	}
 	return Response{
-		ID:            order.ID,
-		UserPhone:     order.UserPhone,
-		CustomerName:  order.CustomerName,
-		CustomerPhone: order.CustomerPhone,
-		Status:        order.Status,
-		Total:         order.Total,
-		PaidAt:        order.PaidAt,
-		Items:         items,
-		CreatedAt:     order.CreatedAt,
-		UpdatedAt:     order.UpdatedAt,
+		ID:             order.ID,
+		UserPhone:      order.UserPhone,
+		CustomerName:   order.CustomerName,
+		CustomerPhone:  order.CustomerPhone,
+		Status:         order.Status,
+		DiscountType:   discountType,
+		DiscountValue:  order.DiscountValue,
+		DiscountAmount: order.DiscountAmount(),
+		Total:          order.Total,
+		PaidAt:         order.PaidAt,
+		Items:          items,
+		CreatedAt:      order.CreatedAt,
+		UpdatedAt:      order.UpdatedAt,
 	}
 }
 

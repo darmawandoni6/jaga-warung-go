@@ -82,6 +82,15 @@ type Payment struct {
 	UpdatedAt            time.Time
 }
 
+type PaymentFilter struct {
+	UserPhone string
+	Status    *PaymentStatus
+	Metode    *PaymentMethod
+	OrderID   *uuid.UUID
+	Page      int
+	PerPage   int
+}
+
 type PaymentGatewayCharge struct {
 	TransactionID string
 	Status        string
@@ -104,6 +113,8 @@ type PaymentRepository interface {
 	Create(ctx context.Context, payment *Payment) error
 	FindByID(ctx context.Context, id uuid.UUID) (*Payment, error)
 	FindByIDForUpdate(ctx context.Context, id uuid.UUID) (*Payment, error)
+	FindByOrderID(ctx context.Context, orderID uuid.UUID) ([]Payment, error)
+	FindAll(ctx context.Context, filter PaymentFilter) ([]Payment, int64, error)
 	UpdateStatus(ctx context.Context, id uuid.UUID, status PaymentStatus, paidAt *time.Time, reason *string) error
 	UpdateGatewayCharge(ctx context.Context, id uuid.UUID, charge PaymentGatewayCharge) error
 	UpdateGatewayStatus(ctx context.Context, id uuid.UUID, gatewayStatus string) error

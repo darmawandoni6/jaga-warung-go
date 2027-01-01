@@ -71,6 +71,7 @@ func (s *OrderService) buildItems(ctx context.Context, inputs []orderDTO.ItemReq
 			ProductName: p.Name,
 			Jumlah:      in.Jumlah,
 			HargaSatuan: p.HargaJual,
+			HargaModal:  p.HargaModal,
 		})
 	}
 	return items, nil
@@ -88,6 +89,10 @@ func (s *OrderService) CreateOrder(ctx context.Context, userPhone string, req *o
 		CustomerPhone: req.CustomerPhone,
 		Status:        domain.OrderStatusDraft,
 		Items:         items,
+	}
+	applyDiscount(order, req.DiscountType, req.DiscountValue)
+	if err := order.ValidateDiscount(); err != nil {
+		return nil, err
 	}
 	order.RecalculateTotal()
 
@@ -110,6 +115,9 @@ func (s *OrderService) ListOrders(ctx context.Context, req *orderDTO.ListRequest
 		status := domain.OrderStatus(*req.Status)
 		filter.Status = &status
 	}
+	if req.Search != nil {
+		filter.Search = *req.Search
+	}
 
 	orders, total, err := s.repo.FindAll(ctx, filter)
 	if err != nil {
@@ -117,6 +125,17 @@ func (s *OrderService) ListOrders(ctx context.Context, req *orderDTO.ListRequest
 	}
 
 	return orderDTO.ToListResponse(orders, total, req.Page, req.PerPage), nil
+}
+
+func applyDiscount(order *domain.Order, discountType *string, discountValue *float64) {
+	order.DiscountType = domain.DiscountTypeNominal
+	order.DiscountValue = 0
+	if discountType != nil && *discountType != "" {
+		order.DiscountType = domain.DiscountType(*discountType)
+	}
+	if discountValue != nil {
+		order.DiscountValue = *discountValue
+	}
 }
 
 func (s *OrderService) GetOrder(ctx context.Context, id uuid.UUID) (*domain.Order, error) {
@@ -143,6 +162,10 @@ func (s *OrderService) UpdateOrder(ctx context.Context, id uuid.UUID, req *order
 		order.Items = items
 		order.CustomerName = req.CustomerName
 		order.CustomerPhone = req.CustomerPhone
+		applyDiscount(order, req.DiscountType, req.DiscountValue)
+		if err := order.ValidateDiscount(); err != nil {
+			return err
+		}
 		order.RecalculateTotal()
 		if err := s.repo.ReplaceItemsAndTotal(txCtx, order); err != nil {
 			return err

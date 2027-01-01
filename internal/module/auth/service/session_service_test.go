@@ -61,6 +61,18 @@ func (r *fakeSessionRepository) GetSessionByPhone(context.Context, string) (*dom
 	return nil, domain.ErrSessionNotFound
 }
 
+func TestLogoutRevokesSession(t *testing.T) {
+	repo := &fakeSessionRepository{}
+	svc := NewSessionService(nil, repo, nil, nil)
+
+	if err := svc.Logout(context.Background(), uuid.New()); err != nil {
+		t.Fatalf("Logout() error = %v", err)
+	}
+	if !repo.revoked {
+		t.Fatal("Logout should revoke session")
+	}
+}
+
 func TestRefreshRotatesTokenAndRejectsReplay(t *testing.T) {
 	ctx := context.Background()
 	tokenService := newTestTokenService(time.Hour, 24*time.Hour)

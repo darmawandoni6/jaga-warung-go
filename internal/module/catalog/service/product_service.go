@@ -25,6 +25,7 @@ func (s *ProductService) CreateProduct(ctx context.Context, req *product.CreateP
 	product := &domain.Product{
 		Name:        req.Name,
 		Barcode:     req.Barcode,
+		ImageURL:    req.ImageURL,
 		HargaModal:  req.HargaModal,
 		HargaJual:   req.HargaJual,
 		Stok:        req.Stok,
@@ -49,6 +50,7 @@ func (s *ProductService) UpdateProduct(ctx context.Context, id uuid.UUID, req *p
 
 	existing.Name = req.Name
 	existing.Barcode = req.Barcode
+	existing.ImageURL = req.ImageURL
 	existing.HargaModal = req.HargaModal
 	existing.HargaJual = req.HargaJual
 	existing.Stok = req.Stok

@@ -93,6 +93,48 @@ func (h *PaymentHandler) GetPayment(ctx *gin.Context) {
 	httpx.OK(ctx, paymentdto.ToResponse(payment))
 }
 
+func (h *PaymentHandler) ListPayments(ctx *gin.Context) {
+	phone, ok := userPhone(ctx)
+	if !ok {
+		return
+	}
+
+	var req paymentdto.ListRequest
+	if err := ctx.ShouldBindQuery(&req); err != nil {
+		httpx.Error(ctx, apperr.New(apperr.CodeInvalidInput, err.Error()))
+		return
+	}
+	req.Normalize()
+	req.DefaultValue()
+	if err := req.Validate(); err != nil {
+		httpx.Error(ctx, err)
+		return
+	}
+
+	payments, total, err := h.service.ListPayments(ctx.Request.Context(), phone, &req)
+	if err != nil {
+		httpx.Error(ctx, err)
+		return
+	}
+
+	httpx.OK(ctx, paymentdto.ToPagedListResponse(payments, total, req.Page, req.PerPage))
+}
+
+func (h *PaymentHandler) ListOrderPayments(ctx *gin.Context) {
+	orderID, ok := pathUUID(ctx)
+	if !ok {
+		return
+	}
+
+	payments, err := h.service.ListOrderPayments(ctx.Request.Context(), orderID)
+	if err != nil {
+		httpx.Error(ctx, err)
+		return
+	}
+
+	httpx.OK(ctx, paymentdto.ToListResponse(payments))
+}
+
 func (h *PaymentHandler) SyncPayment(ctx *gin.Context) {
 	paymentID, ok := pathUUID(ctx)
 	if !ok {

@@ -17,3 +17,10 @@ func RegisterRoutes(router *gin.RouterGroup, h *Handlers) {
 		authRoutes.POST("refresh", h.Auth.Refresh)
 	}
 }
+
+func RegisterProtectedRoutes(router *gin.RouterGroup, h *Handlers) {
+	authRoutes := router.Group("/auth")
+	{
+		authRoutes.POST("logout", h.Auth.Logout)
+	}
+}

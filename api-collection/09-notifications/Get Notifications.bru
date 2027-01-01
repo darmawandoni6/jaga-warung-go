@@ -1,0 +1,25 @@
+meta {
+  name: Get Notifications
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/v1/notifications
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('notification list', () => {
+    expect(res.status).to.equal(200);
+  });
+}

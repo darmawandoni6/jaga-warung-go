@@ -1,0 +1,25 @@
+meta {
+  name: Get Order Payments
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{base_url}}/api/v1/orders/{{order_id}}/payments
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('order payments list', () => {
+    expect(res.status).to.equal(200);
+  });
+}

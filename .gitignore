@@ -18,5 +18,4 @@
 *.swp
 .DS_Store
 
-**/*.md
-!README.md
+node_modules

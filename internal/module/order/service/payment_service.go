@@ -8,6 +8,7 @@ import (
 	catalogProvider "jaga-warung-go/internal/module/catalog/provider"
 	inventoryProvider "jaga-warung-go/internal/module/inventory/provider"
 	"jaga-warung-go/internal/module/order/domain"
+	paymentDTO "jaga-warung-go/internal/module/order/dto/payment"
 	gatewayProvider "jaga-warung-go/internal/module/payment-gateway/provider"
 	"jaga-warung-go/internal/shared/apperr"
 	"jaga-warung-go/internal/shared/database"
@@ -667,4 +668,29 @@ func derefString(value *string) string {
 
 func (s *PaymentService) GetPayment(ctx context.Context, paymentID uuid.UUID) (*domain.Payment, error) {
 	return s.paymentRepo.FindByID(ctx, paymentID)
+}
+
+func (s *PaymentService) ListOrderPayments(ctx context.Context, orderID uuid.UUID) ([]domain.Payment, error) {
+	if _, err := s.orderRepo.FindByID(ctx, orderID); err != nil {
+		return nil, err
+	}
+	return s.paymentRepo.FindByOrderID(ctx, orderID)
+}
+
+func (s *PaymentService) ListPayments(ctx context.Context, userPhone string, req *paymentDTO.ListRequest) ([]domain.Payment, int64, error) {
+	filter := domain.PaymentFilter{
+		UserPhone: userPhone,
+		OrderID:   req.OrderID,
+		Page:      req.Page,
+		PerPage:   req.PerPage,
+	}
+	if req.Status != nil {
+		status := domain.PaymentStatus(*req.Status)
+		filter.Status = &status
+	}
+	if req.Metode != nil {
+		method := domain.PaymentMethod(*req.Metode)
+		filter.Metode = &method
+	}
+	return s.paymentRepo.FindAll(ctx, filter)
 }

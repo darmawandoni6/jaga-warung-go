@@ -13,6 +13,7 @@ type ProductModel struct {
 	ID          uuid.UUID `gorm:"type:uuid;primaryKey"`
 	Name        string    `gorm:"size:200;not null" `
 	Barcode     string    `gorm:"uniqueIndex;size:64"`
+	ImageURL    string    `gorm:"type:varchar(500);not null;default:''"`
 	HargaModal  float64   `gorm:"not null;default:0" `
 	HargaJual   float64   `gorm:"not null;default:0" `
 	Stok        int       `gorm:"not null;default:0" `
@@ -50,6 +51,7 @@ type Product struct {
 	ID          uuid.UUID
 	Name        string
 	Barcode     string
+	ImageURL    string
 	HargaModal  float64
 	HargaJual   float64
 	Stok        int
@@ -96,6 +98,7 @@ func (p *ProductModel) ToProduct(payload *Product) {
 	payload.ID = p.ID
 	payload.Name = p.Name
 	payload.Barcode = p.Barcode
+	payload.ImageURL = p.ImageURL
 	payload.HargaModal = p.HargaModal
 	payload.HargaJual = p.HargaJual
 	payload.Stok = p.Stok
@@ -110,6 +113,7 @@ func (p *Product) ToProductModel(productModel *ProductModel) {
 	productModel.ID = p.ID
 	productModel.Name = p.Name
 	productModel.Barcode = p.Barcode
+	productModel.ImageURL = p.ImageURL
 	productModel.HargaModal = p.HargaModal
 	productModel.HargaJual = p.HargaJual
 	productModel.Stok = p.Stok

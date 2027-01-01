@@ -1,0 +1,25 @@
+meta {
+  name: Get Dashboard Summary
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{base_url}}/api/v1/dashboard/summary?from=&to=
+  body: none
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+tests {
+  test('dashboard summary', () => {
+    expect(res.status).to.equal(200);
+  });
+}

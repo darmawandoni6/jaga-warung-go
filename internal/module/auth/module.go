@@ -57,6 +57,12 @@ func (m *Module) RegisterRoutes(router *gin.RouterGroup) {
 	})
 }
 
+func (m *Module) RegisterProtectedRoutes(router *gin.RouterGroup) {
+	RegisterProtectedRoutes(router, &Handlers{
+		Auth: m.AuthHandler,
+	})
+}
+
 func (m *Module) JWTAuth() gin.HandlerFunc {
 	return authmiddleware.JWTAuth(m.session)
 }

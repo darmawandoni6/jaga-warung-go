@@ -1,0 +1,44 @@
+meta {
+  name: Update Order
+  type: http
+  seq: 11
+}
+
+put {
+  url: {{base_url}}/api/v1/orders/{{order_id}}
+  body: json
+  auth: bearer
+}
+
+headers {
+  Content-Type: application/json
+}
+
+auth:bearer {
+  token: {{access_token}}
+}
+
+body:json {
+  {
+    "customer_name": "Budi",
+    "customer_phone": "081299990000",
+    "discount_type": "nominal",
+    "discount_value": 1000,
+    "items": [
+      {
+        "product_id": "{{product_id}}",
+        "jumlah": 10
+      }
+    ]
+  }
+}
+
+vars:pre-request {
+  product_id: 01a2cc7e-f161-7560-a81f-082bd13c3000
+}
+
+tests {
+  test('order updated with discount', () => {
+    expect(res.status).to.equal(200);
+  });
+}
