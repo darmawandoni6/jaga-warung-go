@@ -19,6 +19,7 @@ try {
   const inventory = await server.ssrLoadModule('/src/lib/inventory-store.ts')
   const orders = await server.ssrLoadModule('/src/lib/order-store.ts')
   const debts = await server.ssrLoadModule('/src/lib/debt-store.ts')
+  const users = await server.ssrLoadModule('/src/lib/user-store.ts')
 
   const response = buildMockDashboardSummary('2026-12-01', '2026-12-31')
   assert.equal(response.period.from, '2026-12-01')
@@ -808,6 +809,86 @@ try {
       .message,
     'utang tidak ditemukan',
   )
+
+  assert.equal(
+    users.loginMockUser({ phone: '081234567890', password: 'salah' }).message,
+    'nomor telepon atau password salah',
+  )
+  const userLogin = users.loginMockUser({
+    phone: '081234567890',
+    password: 'password123',
+  })
+  assert.equal(userLogin.success, true)
+  assert.equal(userLogin.user.name, 'Andi Pratama')
+  assert.equal(userLogin.user.store_name, 'Toko Nusantara')
+  assert.equal(users.getProfileMock().phone, '081234567890')
+
+  assert.equal(
+    users.updateProfileMock({ name: '   ' }).field,
+    'name',
+  )
+  assert.equal(
+    users.updateProfileMock({ name: 'A'.repeat(101) }).field,
+    'name',
+  )
+  let userNotifications = 0
+  const unsubscribeUser = users.subscribeUser(() => {
+    userNotifications += 1
+  })
+  const profileUpdated = users.updateProfileMock({
+    name: '  Pemilik Warung  ',
+  })
+  assert.equal(profileUpdated.ok, true)
+  assert.equal(profileUpdated.user.name, 'Pemilik Warung')
+  assert.equal(profileUpdated.user.store_name, 'Toko Nusantara')
+  assert.notEqual(profileUpdated.user.updated_at, '2026-12-20T09:30:00Z')
+  assert.equal(users.getProfileMock().name, 'Pemilik Warung')
+
+  assert.equal(
+    users.updateStoreSettingsMock({
+      store_name: ' ',
+      store_address: '',
+      store_phone: '',
+      store_logo: '',
+    }).field,
+    'store_name',
+  )
+  assert.equal(
+    users.updateStoreSettingsMock({
+      store_name: 'S'.repeat(101),
+      store_address: '',
+      store_phone: '',
+      store_logo: '',
+    }).message,
+    'nama toko maksimal 100 karakter',
+  )
+  assert.equal(
+    users.updateStoreSettingsMock({
+      store_name: 'Warung Jaga',
+      store_address: '',
+      store_phone: '0812345678901234',
+      store_logo: '',
+    }).field,
+    'store_phone',
+  )
+  const storeUpdated = users.updateStoreSettingsMock({
+    store_name: '  Warung Jaga  ',
+    store_address: ' Jl. Contoh No. 1 ',
+    store_phone: ' 081234567890 ',
+    store_logo: ' https://example.com/logo.png ',
+  })
+  assert.equal(storeUpdated.ok, true)
+  assert.equal(storeUpdated.user.store_name, 'Warung Jaga')
+  assert.equal(storeUpdated.user.store_address, 'Jl. Contoh No. 1')
+  assert.equal(storeUpdated.user.store_phone, '081234567890')
+  assert.equal(storeUpdated.user.store_logo, 'https://example.com/logo.png')
+  assert.equal(storeUpdated.user.name, 'Pemilik Warung')
+  assert.equal(users.getProfileMock().store_name, 'Warung Jaga')
+  assert.equal(userNotifications, 2)
+  unsubscribeUser()
+
+  users.logoutMockUser()
+  assert.equal(users.getProfileMock(), null)
 
   console.log('self-check OK')
 } finally {

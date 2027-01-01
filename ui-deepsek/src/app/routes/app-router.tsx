@@ -15,6 +15,8 @@ import { PosPage } from '@/features/orders/pages/pos-page'
 import { PaymentDetailPage } from '@/features/payments/pages/payment-detail-page'
 import { PaymentsPage } from '@/features/payments/pages/payments-page'
 import { ProductsPage } from '@/features/products/pages/products-page'
+import { ProfilePage } from '@/features/users/pages/profile-page'
+import { StoreSettingsPage } from '@/features/users/pages/store-settings-page'
 
 export function AppRouter() {
   return (
@@ -39,24 +41,8 @@ export function AppRouter() {
         />
         <Route path="/debts" element={<DebtsPage />} />
         <Route path="/debts/:id" element={<DebtDetailPage />} />
-        <Route
-          path="/profile"
-          element={
-            <ModulePlaceholderPage
-              title="My Profile"
-              description="Lihat dan ubah profil pengguna."
-            />
-          }
-        />
-        <Route
-          path="/settings"
-          element={
-            <ModulePlaceholderPage
-              title="Store Settings"
-              description="Pengaturan identitas toko."
-            />
-          }
-        />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/settings" element={<StoreSettingsPage />} />
         <Route
           path="/reports"
           element={

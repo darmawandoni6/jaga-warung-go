@@ -7,7 +7,7 @@ import { FormField } from '@/components/shared/form-field/form-field'
 import { PasswordInput } from '@/components/shared/password-input/password-input'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { MOCK_CREDENTIALS } from '@/features/auth/data/auth.mock'
+import { MOCK_CREDENTIALS } from '@/lib/user-store'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import {
   loginSchema,

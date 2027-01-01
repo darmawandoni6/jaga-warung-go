@@ -1,13 +1,6 @@
-export interface MockUser {
-  phone: string
-  name: string
-  store_name: string
-  store_address: string
-  store_phone: string
-  store_logo: string
-  created_at: string
-  updated_at: string
-}
+import type { UserRecord } from '@/types/user.types'
+
+export type MockUser = UserRecord
 
 export interface LoginInput {
   phone: string
