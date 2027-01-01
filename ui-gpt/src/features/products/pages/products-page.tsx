@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
-import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Ellipsis, Package, Pencil, Plus, Search, SlidersHorizontal } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Package, Pencil, Plus, Search, SlidersHorizontal } from 'lucide-react'
 import { formatCurrency, formatNumber } from '@/lib/format'
 import { useToast } from '@/hooks/use-toast'
+import { EmptyState } from '@/components/shared/empty-state'
+import { StatusBadge } from '@/components/shared/status-badge'
 import { listCatalogCategories, listCatalogProducts, getCatalogSummary, createCatalogProduct, updateCatalogProduct, deactivateCatalogProduct, deleteCatalogProductPermanent } from '@/features/products/data/catalog.data'
 import { PageHeader } from '@/components/shared/page-header'
 import { ProductFormDialog } from '@/features/products/components/product-form-dialog'
@@ -9,6 +11,11 @@ import { ProductDeleteDialog } from '@/features/products/components/product-dele
 import type { ProductInput, ProductRecord, ProductSortBy, SortDirection } from '@/types/catalog.types'
 
 const pageSize = 8
+
+function ProductImage({ url, name }: { url: string; name: string }) {
+  const [failed, setFailed] = useState(false)
+  return url && !failed ? <img className="size-full object-cover" src={url} alt={`${name}`} onError={() => setFailed(true)} /> : <Package size={18} aria-hidden="true" />
+}
 
 export function ProductsPage() {
   const { toast } = useToast()
@@ -30,22 +37,23 @@ export function ProductsPage() {
   const pageCount = Math.max(1, result.total_page)
   const rangeStart = result.total ? (result.page - 1) * pageSize + 1 : 0
   const rangeEnd = Math.min(result.page * pageSize, result.total)
-  const summaryCards = useMemo(() => [
+  const summaryCards = [
     { label: 'Total produk', value: summary.total_products, helper: 'Semua produk katalog', tone: 'blue' },
     { label: 'Produk aktif', value: summary.active_products, helper: 'Dapat digunakan di POS', tone: 'green' },
     { label: 'Stok menipis', value: summary.low_stock, helper: 'Di bawah batas minimum', tone: 'amber' },
     { label: 'Stok habis', value: summary.out_of_stock, helper: 'Perlu pengisian stok', tone: 'red' },
-  ], [summary.total_products, summary.active_products, summary.low_stock, summary.out_of_stock])
+  ]
 
   function refresh() { setVersion((current) => current + 1) }
   function startCreate() { setEditing(null); setFormOpen(true) }
   function startEdit(product: ProductRecord) { setEditing(product); setFormOpen(true) }
   function save(input: ProductInput) {
     const result = editing ? updateCatalogProduct(editing.id, input) : createCatalogProduct(input)
-    if (!result.ok) { toast({ title: 'Data belum tersimpan', description: result.message, kind: 'error' }); return }
+    if (!result.ok) { return result }
     setFormOpen(false)
     refresh()
     toast({ title: editing ? 'Produk diperbarui' : 'Produk ditambahkan', description: `${input.name} tersimpan pada data demo.` })
+    return result
   }
   function deactivate() {
     if (!deleting) return
@@ -81,17 +89,17 @@ export function ProductsPage() {
         </div>
       </div>
       <div className="overflow-x-auto"><table className="w-full min-w-[1050px] border-collapse text-left">
-        <thead className="bg-muted text-[13px] font-medium text-muted-foreground"><tr>{[['Produk', 'name'], ['Barcode', null], ['Kategori', null], ['Harga modal', null], ['Harga jual', 'harga_jual'], ['Stok', 'stok'], ['Status', null], ['', null]].map(([label, sort]) => <th className="h-11 border-b border-border px-3 first:pl-6" key={label || 'actions'}>{sort ? <button className="inline-flex items-center gap-1 rounded font-medium hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary" onClick={() => changeSort(sort as ProductSortBy)}>{label} {sortIcon(sort as ProductSortBy)}</button> : label}</th>)}</tr></thead>
+       <thead className="bg-muted text-[13px] font-medium text-muted-foreground"><tr>{[['Produk', 'name'], ['Barcode', null], ['Kategori', null], ['Harga modal', null], ['Harga jual', 'harga_jual'], ['Stok', 'stok'], ['Dibuat', 'created_at'], ['Status', null], ['', null]].map(([label, sort]) => <th className="h-11 border-b border-border px-3 first:pl-6" key={label || 'actions'}>{sort ? <button className="inline-flex items-center gap-1 rounded font-medium hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary" onClick={() => changeSort(sort as ProductSortBy)}>{label} {sortIcon(sort as ProductSortBy)}</button> : label}</th>)}</tr></thead>
         <tbody>{result.list.map((product) => { const stockTone = product.stok === 0 ? 'out' : product.stok <= product.stok_minimum ? 'low' : 'normal'; return <tr className="border-b border-border last:border-0 hover:bg-muted/40" key={product.id}>
-          <td className="h-[72px] px-3 first:pl-6"><div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-control bg-muted text-muted-foreground">{product.image_url ? <img className="size-full object-cover" src={product.image_url} alt="" /> : <Package size={18} />}</span><strong className="max-w-[200px] truncate text-sm font-medium">{product.name}</strong></div></td>
+           <td className="h-[72px] px-3 first:pl-6"><div className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-control bg-muted text-muted-foreground"><ProductImage url={product.image_url} name={product.name} /></span><strong className="max-w-[200px] truncate text-sm font-medium">{product.name}</strong></div></td>
           <td className="px-3 text-[13px] text-muted-foreground">{product.barcode}</td><td className="px-3"><span className="rounded-full border border-border bg-muted px-2 py-1 text-xs text-muted-foreground">{product.category?.name ?? 'Tanpa kategori'}</span></td><td className="px-3 text-[13px] tabular-nums">{formatCurrency(product.harga_modal)}</td><td className="px-3 text-[13px] font-medium tabular-nums">{formatCurrency(product.harga_jual)}</td>
           <td className="px-3"><div className="flex items-baseline gap-1"><strong className={`text-sm font-medium tabular-nums ${stockTone === 'out' ? 'text-destructive' : stockTone === 'low' ? 'text-warning' : 'text-foreground'}`}>{formatNumber(product.stok)}</strong><span className="text-xs text-muted-foreground">{product.satuan}</span></div></td>
-          <td className="px-3"><div className="grid justify-items-start gap-1"><span className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs ${product.aktif ? 'bg-success/10 text-success' : 'bg-muted text-muted-foreground'}`}><i className="size-2 rounded-full bg-current" />{product.aktif ? 'Aktif' : 'Nonaktif'}</span>{product.aktif && stockTone !== 'normal' && <span className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs ${stockTone === 'out' ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning'}`}><i className="size-2 rounded-full bg-current" />{stockTone === 'out' ? 'Stok habis' : 'Stok menipis'}</span>}</div></td>
+           <td className="px-3"><time className="text-[13px] text-muted-foreground">{product.created_at ? new Date(product.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}</time></td><td className="px-3"><div className="grid justify-items-start gap-1"><StatusBadge status={product.aktif ? 'active' : 'inactive'}>{product.aktif ? 'Aktif' : 'Nonaktif'}</StatusBadge>{product.aktif && stockTone !== 'normal' && <span className={`inline-flex min-h-6 items-center gap-1 rounded-full px-2 text-xs ${stockTone === 'out' ? 'bg-destructive/10 text-destructive' : 'bg-warning/10 text-warning'}`}>{stockTone === 'out' ? 'Stok habis' : 'Stok menipis'}</span>}</div></td>
           <td className="px-3"><div className="flex items-center justify-end gap-1"><button className="grid size-8 place-items-center rounded-control text-muted-foreground hover:bg-muted hover:text-primary focus-visible:outline-2 focus-visible:outline-primary" aria-label={`Edit ${product.name}`} title="Edit produk" onClick={() => startEdit(product)}><Pencil size={16} /></button><button className="grid size-8 place-items-center rounded-control text-muted-foreground hover:bg-destructive/10 hover:text-destructive focus-visible:outline-2 focus-visible:outline-destructive" aria-label={`Hapus ${product.name}`} title="Hapus produk" onClick={() => setDeleting(product)}><Ellipsis size={17} /></button></div></td>
-        </tr> })}{result.list.length === 0 && <tr><td colSpan={8}><div className="flex min-h-60 flex-col items-center justify-center gap-2 px-4 text-center text-muted-foreground"><span className="grid size-10 place-items-center rounded-control bg-muted"><CircleAlert size={19} /></span><strong className="text-sm font-medium text-foreground">{search || categoryId || activeFilter !== 'all' || lowStock ? 'Produk tidak ditemukan' : 'Belum ada produk'}</strong><small className="text-[13px]">{search || categoryId || activeFilter !== 'all' || lowStock ? 'Ubah kata kunci atau filter yang dipilih.' : 'Tambahkan produk untuk mulai mengelola katalog.'}</small>{(search || categoryId || activeFilter !== 'all' || lowStock) && <button className="mt-1 text-[13px] font-medium text-primary hover:underline" onClick={() => { setSearch(''); setCategoryId(''); setActiveFilter('all'); setLowStock(false); setPage(1) }}>Reset filter</button>}</div></td></tr>}</tbody>
+        </tr> })}{result.list.length === 0 && <tr><td colSpan={9}><EmptyState icon={Package} title={search || categoryId || activeFilter !== 'all' || lowStock ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || categoryId || activeFilter !== 'all' || lowStock ? 'Ubah kata kunci atau filter yang dipilih.' : 'Tambahkan produk untuk mulai mengelola katalog.'} />{(search || categoryId || activeFilter !== 'all' || lowStock) && <div className="pb-5 text-center"><button className="text-[13px] font-medium text-primary hover:underline" onClick={() => { setSearch(''); setCategoryId(''); setActiveFilter('all'); setLowStock(false); setPage(1) }}>Reset filter</button></div>}</td></tr>}</tbody>
       </table></div>
       <div className="flex min-h-14 flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-[13px] text-muted-foreground sm:px-6"><span>Menampilkan <strong className="font-medium tabular-nums text-foreground">{rangeStart}–{rangeEnd}</strong> dari <strong className="font-medium tabular-nums text-foreground">{result.total}</strong> produk</span><div className="flex items-center gap-3"><button className="grid size-8 place-items-center rounded-control border border-border text-foreground disabled:cursor-not-allowed disabled:opacity-40" aria-label="Halaman sebelumnya" disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><ChevronLeft size={16} /></button><span>Halaman <strong className="font-medium text-foreground">{page}</strong> dari <strong className="font-medium text-foreground">{pageCount}</strong></span><button className="grid size-8 place-items-center rounded-control border border-border text-foreground disabled:cursor-not-allowed disabled:opacity-40" aria-label="Halaman berikutnya" disabled={page >= pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}><ChevronRight size={16} /></button></div></div>
     </section>
-    <ProductFormDialog open={formOpen} product={editing} categories={categories} onClose={() => setFormOpen(false)} onSave={save} /><ProductDeleteDialog product={deleting} onClose={() => setDeleting(null)} onDeactivate={deactivate} onDelete={remove} />
+    {formOpen && <ProductFormDialog open product={editing} categories={categories} onClose={() => setFormOpen(false)} onSave={save} />}<ProductDeleteDialog product={deleting} onClose={() => setDeleting(null)} onDeactivate={deactivate} onDelete={remove} />
   </div>
 }

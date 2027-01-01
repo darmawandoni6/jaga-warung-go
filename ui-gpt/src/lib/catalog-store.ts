@@ -261,6 +261,7 @@ function toProductResponse(product: StoredProduct): ProductRecord {
     aktif: product.aktif,
     category_id: product.category_id,
     category: category ? toCategoryResponse(category) : null,
+    created_at: product.created_at,
   }
 }
 
@@ -316,6 +317,22 @@ function validateProductInput(
       message: 'product barcode sudah ada',
     }
   }
+  if (!input.name.trim() || input.name.trim().length > 200) {
+    return { ok: false, field: 'name', message: 'nama produk wajib diisi dan maksimal 200 karakter' }
+  }
+  if (!input.barcode.trim() || input.barcode.trim().length > 64) {
+    return { ok: false, field: 'barcode', message: 'barcode wajib diisi dan maksimal 64 karakter' }
+  }
+  if (input.image_url.length > 500) {
+    return { ok: false, message: 'URL gambar maksimal 500 karakter' }
+  }
+  if (input.harga_modal < 0 || input.harga_jual <= 0 || !Number.isFinite(input.harga_modal) || !Number.isFinite(input.harga_jual)) {
+    return { ok: false, field: 'harga_jual', message: 'harga tidak valid' }
+  }
+  if (!Number.isInteger(input.stok) || input.stok < 0 || !Number.isInteger(input.stok_minimum) || input.stok_minimum < 0) {
+    return { ok: false, message: 'stok harus bilangan bulat nol atau lebih' }
+  }
+  if (input.satuan.length > 20) return { ok: false, message: 'satuan maksimal 20 karakter' }
   if (findCategoryIndex(input.category_id) < 0) {
     return {
       ok: false,
@@ -421,6 +438,9 @@ export function getCatalogSummary(): ProductSummary {
 }
 
 export function createCatalogProduct(input: ProductInput): MutationResult {
+  if (input.harga_jual === 0 || input.stok === 0 || input.stok_minimum === 0) {
+    return { ok: false, message: 'harga_jual, stok, dan stok_minimum wajib bukan nol saat membuat produk' }
+  }
   const error = validateProductInput(input)
   if (error) return error
 
@@ -497,6 +517,7 @@ export function deleteCatalogProductPermanent(id: string): MutationResult {
 
 export function createCatalogCategory(input: CategoryInput): MutationResult {
   const name = input.name.trim()
+  if (!name || name.length > 100) return { ok: false, field: 'name', message: 'nama kategori wajib diisi dan maksimal 100 karakter' }
   if (hasDuplicateCategoryName(name)) {
     return { ok: false, field: 'name', message: 'nama kategori sudah dipakai' }
   }
@@ -521,6 +542,7 @@ export function updateCatalogCategory(
     return { ok: false, message: 'kategori tidak ditemukan' }
   }
   const name = input.name.trim()
+  if (!name || name.length > 100) return { ok: false, field: 'name', message: 'nama kategori wajib diisi dan maksimal 100 karakter' }
   if (hasDuplicateCategoryName(name, id)) {
     return { ok: false, field: 'name', message: 'nama kategori sudah dipakai' }
   }

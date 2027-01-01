@@ -27,6 +27,7 @@ export interface ProductRecord {
   aktif: boolean
   category_id: string
   category: CategoryRecord | null
+  created_at: string
 }
 
 export interface ProductListResponse {
@@ -80,5 +81,5 @@ export type MutationResult =
   | {
       ok: false
       message: string
-      field?: 'name' | 'barcode' | 'category_id' | 'harga_jual'
+       field?: 'name' | 'barcode' | 'category_id' | 'harga_jual'
     }
